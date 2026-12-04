@@ -1,4 +1,3 @@
-
 import json
 import re
 import sqlite3
@@ -26,7 +25,6 @@ DATABASE = "whiteboard.db"
 db_lock = threading.Lock()
 
 MAX_STROKES = 100000
-MAX_SEGMENTS_PER_SECOND = 500
 
 
 def get_db():
@@ -84,7 +82,7 @@ def validate_segment(data):
     if not 1 <= data["width"] <= 50:
         return False
 
-    if data.get("tool") not in ("pen", "eraser"):
+    if data.get("tool") not in ("pen", "eraser", "rectangle", "circle", "line", "fill"):
         return False
 
     color = data.get("color", "#000000")
@@ -100,7 +98,6 @@ def validate_segment(data):
 
 @socketio.on("connect")
 def handle_connect():
-    # Send the existing board to the new visitor.
     with db_lock:
         with get_db() as conn:
             rows = conn.execute(
@@ -108,7 +105,6 @@ def handle_connect():
             ).fetchall()
 
     history = [dict(row) for row in rows]
-
     emit("board_history", history)
 
 
@@ -117,7 +113,6 @@ def handle_draw_segment(data):
     if not validate_segment(data):
         return
 
-    # Normalize values and persist the drawing.
     segment = {
         "x1": float(data["x1"]),
         "y1": float(data["y1"]),
@@ -157,13 +152,11 @@ def handle_draw_segment(data):
             conn.commit()
             segment["id"] = cursor.lastrowid
 
-    # Broadcast to every visitor, including the sender.
     socketio.emit("draw_segment", segment)
 
 
 @socketio.on("clear_board")
 def handle_clear_board():
-    # Anyone can clear the shared board.
     with db_lock:
         with get_db() as conn:
             conn.execute("DELETE FROM strokes")
