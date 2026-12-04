@@ -1,63 +1,3 @@
-body {
-  font-family: "Inter", sans-serif;
-  overflow: hidden; /* Prevent scrolling while drawing */
-  touch-action: none; /* Prevent default touch gestures like pull-to-refresh */
-  user-select: none;
-  -webkit-user-select: none;
-}
-
-/* Subtle dot grid background for the infinite-feel workspace */
-.canvas-bg {
-  background-color: #f8fafc;
-  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
-  background-size: 24px 24px;
-}
-
-/* Custom range slider styling */
-input[type="range"] {
-  -webkit-appearance: none;
-  background: transparent;
-}
-input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  height: 18px;
-  width: 18px;
-  border-radius: 50%;
-  background: #3b82f6;
-  cursor: pointer;
-  margin-top: -6px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-  transition: transform 0.1s ease;
-}
-input[type="range"]::-webkit-slider-thumb:hover {
-  transform: scale(1.15);
-}
-input[type="range"]::-webkit-slider-runnable-track {
-  width: 100%;
-  height: 6px;
-  cursor: pointer;
-  background: #e2e8f0;
-  border-radius: 999px;
-}
-
-/* Custom color input styling */
-input[type="color"] {
-  -webkit-appearance: none;
-  border: none;
-  padding: 0;
-}
-input[type="color"]::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-input[type="color"]::-webkit-color-swatch {
-  border: none;
-  border-radius: 50%;
-}
-
-/* ==========================================
-   1. GLOBAL STYLES
-========================================== */
-
 * {
   box-sizing: border-box;
   margin: 0;
@@ -66,78 +6,51 @@ input[type="color"]::-webkit-color-swatch {
 
 html,
 body {
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
+  width: 100vw;
+  height: 100vh;
+  overflow: auto; /* Allow scrolling if screen is smaller than the 9x12 canvas */
   font-family: "Inter", sans-serif;
-}
-
-body {
   position: relative;
   background: #f8fafc;
   color: #1e293b;
+  user-select: none;
+  -webkit-user-select: none;
 }
 
-button {
-  font-family: inherit;
-  border: none;
-  cursor: pointer;
+/* Subtle dot grid background */
+.canvas-bg {
+  background-color: #f8fafc;
+  background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+  background-size: 24px 24px;
 }
 
-button:focus-visible,
-input:focus-visible {
-  outline: 2px solid #3b82f6;
-  outline-offset: 3px;
-}
-
-/* ==========================================
-   2. DRAWING CANVAS
-========================================== */
-
-#drawing-canvas {
-  position: absolute;
-  inset: 0;
-  display: block;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  cursor: crosshair;
-  touch-action: none;
-}
-
-/* ==========================================
-   3. HEADER
-========================================== */
-
+/* HEADER */
 .header {
   position: fixed;
   top: 16px;
   left: 16px;
   right: 16px;
-  z-index: 20;
+  z-index: 30;
 
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-
   pointer-events: none;
 }
 
 .brand-card,
-.users-card {
+.menu-toggle-btn {
   display: flex;
   align-items: center;
   pointer-events: auto;
 
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
 
   border: 1px solid rgba(226, 232, 240, 0.8);
   box-shadow: 0 10px 25px rgba(15, 23, 42, 0.1);
-
   border-radius: 16px;
 }
 
@@ -149,17 +62,13 @@ input:focus-visible {
 .brand-icon {
   width: 32px;
   height: 32px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   color: white;
   font-size: 14px;
-
   background: linear-gradient(45deg, #2563eb, #6366f1);
   border-radius: 12px;
-
   box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
 }
 
@@ -174,7 +83,6 @@ input:focus-visible {
   display: flex;
   align-items: center;
   gap: 6px;
-
   font-size: 12px;
   color: #64748b;
 }
@@ -199,118 +107,44 @@ input:focus-visible {
 }
 
 @keyframes pulse {
-  0%,
-  100% {
-    opacity: 1;
-  }
-
-  50% {
-    opacity: 0.35;
-  }
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
 }
 
-/* ==========================================
-   4. ACTIVE USERS
-========================================== */
-
-.users-card {
-  gap: 16px;
-  padding: 8px 16px;
-}
-
-.active-users {
-  display: flex;
-  align-items: center;
+.menu-toggle-btn {
+  padding: 10px 16px;
   gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+  transition: all 0.2s ease;
+  cursor: pointer;
 }
 
-.avatar-group {
-  display: flex;
-  padding-left: 0;
-}
-
-.avatar {
-  width: 24px;
-  height: 24px;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border: 2px solid white;
-  border-radius: 50%;
-
-  font-size: 11px;
-}
-
-.avatar + .avatar {
-  margin-left: -6px;
-}
-
-.avatar-green {
-  background: #d1fae5;
-  color: #059669;
-}
-
-.avatar-blue {
-  background: #dbeafe;
+.menu-toggle-btn:hover {
+  background: #f1f5f9;
   color: #2563eb;
 }
 
-.online-count {
-  font-size: 12px;
-  font-weight: 600;
-  color: #334155;
-}
-
-.user-divider {
-  width: 1px;
-  height: 16px;
-  background: #e2e8f0;
-}
-
-.user-id {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  max-width: 240px;
-  padding: 4px 10px;
-
-  overflow: hidden;
-  white-space: nowrap;
-
-  border-radius: 8px;
-  background: #f1f5f9;
-
-  font-size: 11px;
-  color: #64748b;
-}
-
-.user-id i {
-  color: #94a3b8;
-}
-
-#user-id-display {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  font-family: monospace;
-}
-
-/* ==========================================
-   5. FLOATING TOOLBAR
-========================================== */
-
-.toolbar-container {
+/* TOP DROPDOWN BANNER TOOLBAR */
+.dropdown-banner {
   position: fixed;
-  bottom: 20px;
+  top: 80px;
   left: 50%;
-  transform: translateX(-50%);
-
-  z-index: 20;
+  transform: translateX(-50%) translateY(0);
+  z-index: 25;
   width: 95%;
-  max-width: 672px;
+  max-width: 720px;
+  pointer-events: auto;
+  opacity: 1;
+  visibility: visible;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
 
+.dropdown-banner.collapsed {
+  opacity: 0;
+  visibility: hidden;
+  transform: translateX(-50%) translateY(-20px);
   pointer-events: none;
 }
 
@@ -320,33 +154,55 @@ input:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-
   padding: 12px;
-
   background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-
   border: 1px solid rgba(226, 232, 240, 0.9);
-  border-radius: 24px;
-
+  border-radius: 20px;
   box-shadow: 0 20px 35px rgba(15, 23, 42, 0.15);
-
-  pointer-events: auto;
 }
 
-/* ==========================================
-   6. DRAWING TOOLS
-========================================== */
+/* VISUAL DIVIDER LINE BELOW TOOLBAR - Made thicker and higher contrast */
+.canvas-divider-line {
+  width: 100%;
+  height: 3px;
+  background: #64748b;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+}
 
+/* 9x12 INCH CANVAS CONTAINER (864px x 1152px) */
+.canvas-wrapper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-top: 150px;
+  margin-bottom: 50px;
+  padding: 0 16px;
+  z-index: 10;
+}
+
+/* 20x9 INCH CANVAS (1920px x 864px) */
+#drawing-canvas {
+  width: 1920px;
+  height: 864px;
+  background: white;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  box-shadow: 0 15px 35px rgba(15, 23, 42, 0.1);
+  display: block;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* DRAWING TOOLS */
 .tool-group {
   display: flex;
   align-items: center;
-  gap: 6px;
-
+  gap: 4px;
   padding: 4px;
   border-radius: 16px;
-
   background: #f1f5f9;
 }
 
@@ -354,18 +210,14 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-
-  padding: 9px 14px;
-
+  gap: 6px;
+  padding: 8px 12px;
   color: #475569;
   background: transparent;
-
   border-radius: 12px;
-
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 500;
-
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
@@ -379,10 +231,7 @@ input:focus-visible {
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
 }
 
-/* ==========================================
-   7. COLOR PALETTE
-========================================== */
-
+/* COLOR PALETTE */
 .color-group {
   display: flex;
   align-items: center;
@@ -390,14 +239,12 @@ input:focus-visible {
 }
 
 .color-swatch {
-  width: 28px;
-  height: 28px;
-
+  width: 26px;
+  height: 26px;
   flex-shrink: 0;
-
   border-radius: 50%;
   border: 2px solid transparent;
-
+  cursor: pointer;
   transition: transform 0.2s ease;
 }
 
@@ -410,51 +257,26 @@ input:focus-visible {
   outline-offset: 2px;
 }
 
-.charcoal {
-  background: #0f172a;
-}
-
-.red {
-  background: #ef4444;
-}
-
-.amber {
-  background: #f59e0b;
-}
-
-.emerald {
-  background: #10b981;
-}
-
-.blue {
-  background: #3b82f6;
-}
-
-.purple {
-  background: #a855f7;
-}
+.charcoal { background: #0f172a; }
+.red { background: #ef4444; }
+.amber { background: #f59e0b; }
+.emerald { background: #10b981; }
+.blue { background: #3b82f6; }
+.purple { background: #a855f7; }
 
 /* Custom Color Picker */
-
 .custom-color-wrapper {
   position: relative;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
-  width: 28px;
-  height: 28px;
-
+  width: 26px;
+  height: 26px;
   overflow: hidden;
-
-  border: 1px solid #cbd5e1;
   border-radius: 50%;
-
   background: linear-gradient(45deg, #ec4899, #facc15, #06b6d4);
-
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.1);
-
+  cursor: pointer;
   transition: transform 0.2s ease;
 }
 
@@ -465,10 +287,8 @@ input:focus-visible {
 .custom-color-wrapper input {
   position: absolute;
   inset: -6px;
-
   width: 40px;
   height: 40px;
-
   opacity: 0;
   cursor: pointer;
 }
@@ -476,26 +296,21 @@ input:focus-visible {
 .custom-color-wrapper i {
   color: white;
   font-size: 10px;
-
   pointer-events: none;
   filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
 }
 
-/* ==========================================
-   8. BRUSH SIZE
-========================================== */
-
+/* BRUSH SIZE */
 .brush-size-group {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 0 8px;
+  gap: 8px;
+  padding: 0 6px;
 }
 
 .brush-preview-wrapper {
-  width: 24px;
-  height: 24px;
-
+  width: 20px;
+  height: 20px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -503,32 +318,24 @@ input:focus-visible {
 
 #brush-preview {
   display: block;
-
   width: 6px;
   height: 6px;
-
   border-radius: 50%;
   background: #0f172a;
-
-  transition: all 0.15s ease;
 }
 
 #brush-size {
-  width: 80px;
+  width: 70px;
   accent-color: #2563eb;
   cursor: pointer;
 }
 
-/* ==========================================
-   9. ACTION BUTTONS
-========================================== */
-
+/* ACTION BUTTONS */
 .action-group {
   display: flex;
   align-items: center;
   gap: 6px;
-
-  padding-left: 10px;
+  padding-left: 8px;
   border-left: 1px solid #e2e8f0;
 }
 
@@ -536,16 +343,12 @@ input:focus-visible {
   display: flex;
   align-items: center;
   justify-content: center;
-
-  padding: 10px;
-
+  padding: 8px 10px;
   color: #475569;
   background: transparent;
-
-  border-radius: 12px;
-
-  font-size: 15px;
-
+  border-radius: 10px;
+  font-size: 14px;
+  cursor: pointer;
   transition: all 0.2s ease;
 }
 
@@ -559,29 +362,17 @@ input:focus-visible {
   background: #fef2f2;
 }
 
-/* ==========================================
-   10. CONFIRMATION MODAL
-========================================== */
-
+/* MODAL */
 .modal-overlay {
   position: fixed;
   inset: 0;
-
   z-index: 50;
-
   display: none;
   align-items: center;
   justify-content: center;
-
   padding: 16px;
-
   background: rgba(15, 23, 42, 0.4);
   backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
-}
-
-.modal-overlay.hidden {
-  display: none;
 }
 
 .modal-overlay.visible {
@@ -591,51 +382,27 @@ input:focus-visible {
 .modal {
   width: 100%;
   max-width: 384px;
-
   padding: 24px;
-
   background: white;
-  border: 1px solid #f1f5f9;
   border-radius: 24px;
-
   box-shadow: 0 25px 50px rgba(0, 0, 0, 0.2);
-
-  animation: modalEnter 0.2s ease;
-}
-
-@keyframes modalEnter {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
 }
 
 .modal-icon {
   width: 48px;
   height: 48px;
-
   display: flex;
   align-items: center;
   justify-content: center;
-
   margin-bottom: 16px;
-
   color: #dc2626;
   background: #fee2e2;
-
   border-radius: 16px;
-
   font-size: 20px;
 }
 
 .modal h3 {
   margin-bottom: 4px;
-
   color: #1e293b;
   font-size: 18px;
   font-weight: 700;
@@ -643,7 +410,6 @@ input:focus-visible {
 
 .modal p {
   margin-bottom: 24px;
-
   color: #64748b;
   font-size: 14px;
   line-height: 1.6;
@@ -658,71 +424,43 @@ input:focus-visible {
 
 .modal-btn {
   padding: 10px 16px;
-
   border-radius: 12px;
-
   font-size: 13px;
   font-weight: 600;
-
-  transition: background 0.2s ease;
+  cursor: pointer;
 }
 
 .cancel-btn {
   color: #475569;
   background: transparent;
 }
-
-.cancel-btn:hover {
-  background: #f1f5f9;
-}
+.cancel-btn:hover { background: #f1f5f9; }
 
 .confirm-btn {
   color: white;
   background: #dc2626;
-
-  box-shadow: 0 4px 8px rgba(220, 38, 38, 0.2);
 }
+.confirm-btn:hover { background: #b91c1c; }
 
-.confirm-btn:hover {
-  background: #b91c1c;
-}
-
-/* ==========================================
-   11. TOAST NOTIFICATIONS
-========================================== */
-
+/* TOAST */
 .toast {
   position: fixed;
   top: 80px;
   left: 50%;
   transform: translateX(-50%) translateY(-5px);
-
   z-index: 40;
-
   display: flex;
   align-items: center;
   gap: 8px;
-
   padding: 10px 16px;
-
   color: white;
   background: #1e293b;
-
   border-radius: 30px;
-
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-
   font-size: 12px;
   font-weight: 500;
-
   opacity: 0;
   visibility: hidden;
-  pointer-events: none;
-
-  transition:
-    opacity 0.3s ease,
-    transform 0.3s ease,
-    visibility 0.3s ease;
+  transition: all 0.3s ease;
 }
 
 .toast.show {
@@ -731,140 +469,6 @@ input:focus-visible {
   transform: translateX(-50%) translateY(0);
 }
 
-.toast-info {
-  color: #60a5fa;
-}
-
-.toast-success {
-  color: #34d399;
-}
-
-.toast-error {
-  color: #f87171;
-}
-
-/* ==========================================
-   12. RESPONSIVE DESIGN
-========================================== */
-
-@media (min-width: 768px) {
-  .toolbar {
-    gap: 16px;
-  }
-
-  #brush-size {
-    width: 96px;
-  }
-}
-
-@media (max-width: 640px) {
-  .header {
-    top: 10px;
-    left: 10px;
-    right: 10px;
-    gap: 8px;
-  }
-
-  .brand-card {
-    padding: 8px 10px;
-    gap: 8px;
-  }
-
-  .users-card {
-    padding: 8px 10px;
-    gap: 8px;
-  }
-
-  .user-divider,
-  .user-id {
-    display: none;
-  }
-
-  .toolbar-container {
-    bottom: 12px;
-    width: calc(100% - 20px);
-  }
-
-  .toolbar {
-    justify-content: space-around;
-    gap: 8px;
-    padding: 10px;
-    border-radius: 20px;
-  }
-
-  .tool-btn {
-    padding: 9px 11px;
-  }
-
-  .tool-label {
-    display: none;
-  }
-
-  .color-group {
-    gap: 5px;
-  }
-
-  .color-swatch {
-    width: 24px;
-    height: 24px;
-  }
-
-  .custom-color-wrapper {
-    width: 24px;
-    height: 24px;
-  }
-
-  .purple {
-    display: none;
-  }
-
-  .brush-size-group {
-    gap: 5px;
-    padding: 0 3px;
-  }
-
-  #brush-size {
-    width: 60px;
-  }
-
-  .action-group {
-    padding-left: 6px;
-  }
-
-  .action-btn {
-    padding: 9px;
-  }
-}
-
-@media (max-width: 380px) {
-  .toolbar {
-    gap: 5px;
-    padding: 8px;
-  }
-
-  .color-group {
-    gap: 4px;
-  }
-
-  .color-swatch {
-    width: 21px;
-    height: 21px;
-  }
-
-  .custom-color-wrapper {
-    width: 21px;
-    height: 21px;
-  }
-
-  #brush-size {
-    width: 45px;
-  }
-
-  .brush-size-group {
-    padding: 0;
-  }
-
-  .action-btn {
-    padding: 7px;
-  }
-}
+.toast-info { color: #60a5fa; }
+.toast-success { color: #34d399; }
+.toast-error { color: #f87171; }
