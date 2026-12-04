@@ -1,339 +1,174 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-    <title>Public Whiteboard</title>
-
-    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-
-    <style>
-      * {
-        box-sizing: border-box;
-      }
-
-      body {
-        margin: 0;
-        font-family: Arial, sans-serif;
-        background: #f1f3f5;
-        overflow: hidden;
-      }
-
-      header {
-        height: 65px;
-        background: #20252b;
-        color: white;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        padding: 0 20px;
-      }
-
-      header h2 {
-        font-size: 19px;
-        margin: 0;
-      }
-
-      #status {
-        font-size: 13px;
-        color: #80e0a0;
-      }
-
-      .toolbar {
-        background: white;
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 20px;
-        flex-wrap: wrap;
-        box-shadow: 0 2px 5px #00000010;
-      }
-
-      button,
-      input {
-        cursor: pointer;
-      }
-
-      button {
-        border: 1px solid #ddd;
-        background: white;
-        padding: 9px 15px;
-        border-radius: 6px;
-        font-size: 13px;
-      }
-
-      button.active {
-        background: #2563eb;
-        color: white;
-        border-color: #2563eb;
-      }
-
-      button.danger {
-        color: #dc2626;
-        margin-left: auto;
-      }
-
-      #color {
-        width: 40px;
-        height: 35px;
-        border: none;
-      }
-
-      #size {
-        width: 100px;
-      }
-
-      #sizeValue {
-        font-size: 13px;
-        min-width: 25px;
-      }
-
-      #canvasContainer {
-        width: 100%;
-        height: calc(100dvh - 125px);
-        background: white;
-        touch-action: none;
-        cursor: crosshair;
-      }
-
-      canvas {
-        display: block;
-        width: 100%;
-        height: 100%;
-      }
-
-      @media (max-width: 600px) {
-        .toolbar {
-          gap: 8px;
-          padding: 10px;
-        }
-
-        button {
-          padding: 8px 10px;
-        }
-
-        button.danger {
-          margin-left: 0;
-        }
-      }
-    </style>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9f7f2">
+    <title>{{ board.title }} | Shared Canvas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script defer src="{{ url_for('static', filename='board.js') }}"></script>
   </head>
+  <body data-board="{{ board.id }}" data-can-clear="{{ 'true' if can_clear else 'false' }}">
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="icon-pen" viewBox="0 0 24 24">
+        <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>
+      </symbol>
+      <symbol id="icon-eraser" viewBox="0 0 24 24">
+        <path d="m7 12 8 8m-5 0h10M7 20l-3-3a2 2 0 0 1 0-2.8L14.2 4a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L9.8 20H7Z"/>
+      </symbol>
+      <symbol id="icon-undo" viewBox="0 0 24 24">
+        <path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3"/>
+      </symbol>
+      <symbol id="icon-export" viewBox="0 0 24 24">
+        <path d="M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24">
+        <path d="M10 13a4 4 0 0 0 6 .4l3.6-3.6A4 4 0 0 0 14 4.2l-2 2m2 4.8a4 4 0 0 0-6-.4l-3.6 3.6a4 4 0 0 0 5.6 5.6l2-2"/>
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14"/>
+      </symbol>
+      <symbol id="icon-user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="3.3"/>
+        <path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>
+      </symbol>
+      <symbol id="icon-dots" viewBox="0 0 24 24">
+        <circle cx="5" cy="12" r="1" fill="currentColor"/>
+        <circle cx="12" cy="12" r="1" fill="currentColor"/>
+        <circle cx="19" cy="12" r="1" fill="currentColor"/>
+      </symbol>
+    </svg>
 
-  <body>
-    <header>
-      <h2>Public Whiteboard</h2>
-      <span id="status">Connecting...</span>
+    <header class="studio-header">
+      <div class="board-context">
+        <a class="studio-brand" href="/" aria-label="Shared Canvas public board" title="Public board">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M9 23c4.5.5 6.1-9.4 10.6-10.9 2.3-.8 2.8 1.5 1.6 3.7-1.2 2.1-2 4.6.2 4.8 1.8.2 3.2-1.4 5.7-2.7"/>
+          </svg>
+          <span>Shared Canvas</span>
+        </a>
+        <div class="board-title">
+          <h1 id="boardHeading">{{ board.title }}</h1>
+          {% if board.id != 'public' %}
+          <a href="/">Public board</a>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="room-presence">
+        <div id="artists" aria-label="Artists on this board"></div>
+        <span id="status" role="status" data-ready="false">Connecting…</span>
+      </div>
+
+      <div class="board-actions">
+        <button class="button button-secondary" id="newBoard" type="button" aria-label="New board" title="New board">
+          <svg aria-hidden="true"><use href="#icon-plus"/></svg>
+          <span>New board</span>
+        </button>
+        <button class="button button-primary" id="share" type="button">
+          <svg aria-hidden="true"><use href="#icon-link"/></svg>
+          <span>Share</span>
+        </button>
+        <button class="icon-button" id="profile" type="button" aria-label="Change display name" title="Change display name">
+          <svg aria-hidden="true"><use href="#icon-user"/></svg>
+        </button>
+        {% if can_clear %}
+        <details class="board-menu">
+          <summary class="icon-button" aria-label="More board actions" title="More board actions">
+            <svg aria-hidden="true"><use href="#icon-dots"/></svg>
+          </summary>
+          <div class="board-menu-content">
+            <button class="button danger-button" id="clear" type="button" disabled>Clear board</button>
+          </div>
+        </details>
+        {% endif %}
+      </div>
     </header>
 
-    <div class="toolbar">
-      <button id="pen" class="active">Pen</button>
-      <button id="eraser">Eraser</button>
+    <main class="studio-workspace" aria-label="Drawing workspace">
+      <div class="artboard-stage">
+        <div id="canvasContainer">
+          <canvas id="canvas" aria-label="Shared drawing canvas"></canvas>
+          <div id="cursors" aria-hidden="true"></div>
+        </div>
+      </div>
 
-      <input
-        type="color"
-        id="color"
-        value="#000000"
-        title="Choose drawing color"
-      />
+      <div class="toolbar" role="group" aria-label="Drawing tools">
+        <div class="tool-group brush-tools" role="group" aria-label="Brush type">
+          <button class="tool-button active" id="pen" type="button" aria-pressed="true" aria-label="Pen" title="Pen">
+            <svg aria-hidden="true"><use href="#icon-pen"/></svg>
+            <span>Pen</span>
+          </button>
+          <button class="tool-button" id="eraser" type="button" aria-pressed="false" aria-label="Eraser" title="Eraser">
+            <svg aria-hidden="true"><use href="#icon-eraser"/></svg>
+            <span>Eraser</span>
+          </button>
+        </div>
 
-      <label for="size">Brush:</label>
+        <div class="tool-group palette" role="group" aria-label="Brush color">
+          <button class="swatch" type="button" data-color="#27251f" style="--swatch: #27251f" aria-label="Ink" title="Ink" aria-pressed="true"></button>
+          <button class="swatch" type="button" data-color="#bc452b" style="--swatch: #bc452b" aria-label="Terracotta" title="Terracotta" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-color="#eab04c" style="--swatch: #eab04c" aria-label="Gold" title="Gold" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-color="#42755d" style="--swatch: #42755d" aria-label="Fern" title="Fern" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-color="#476894" style="--swatch: #476894" aria-label="Indigo" title="Indigo" aria-pressed="false"></button>
+          <input id="color" type="color" value="#27251f" aria-label="Custom brush color" title="Custom brush color">
+        </div>
 
-      <input type="range" id="size" min="1" max="30" value="4" />
+        <div class="tool-group brush-size">
+          <label for="size">Size</label>
+          <input id="size" type="range" min="1" max="30" value="4">
+          <output id="sizeValue" for="size">4 px</output>
+        </div>
 
-      <span id="sizeValue">4px</span>
+        <div class="tool-group history-tools">
+          <button class="tool-button" id="undo" type="button" aria-label="Undo my last stroke" title="Undo my last stroke" disabled>
+            <svg aria-hidden="true"><use href="#icon-undo"/></svg>
+            <span>Undo</span>
+          </button>
+          <button class="tool-button export-button" id="export" type="button" aria-label="Export PNG" title="Export PNG" disabled>
+            <svg aria-hidden="true"><use href="#icon-export"/></svg>
+            <span>Export PNG</span>
+          </button>
+        </div>
+      </div>
+    </main>
 
-      <button class="danger" id="clear">Clear Entire Board</button>
-    </div>
+    <p id="notice" role="status"></p>
 
-    <div id="canvasContainer">
-      <canvas id="canvas"></canvas>
-    </div>
+    <dialog id="nameDialog" aria-labelledby="nameDialogTitle">
+      <form id="nameForm">
+        <h2 id="nameDialogTitle">Your display name</h2>
+        <p>Your name appears beside your cursor while you draw.</p>
+        <label for="guestName">Display name</label>
+        <input id="guestName" name="guestName" type="text" required maxlength="24" autocomplete="nickname" autofocus>
+        <div class="dialog-actions">
+          <button class="button button-primary" type="submit">Continue</button>
+        </div>
+      </form>
+    </dialog>
 
-    <script>
-      const socket = io();
+    <dialog id="createDialog" aria-labelledby="createDialogTitle">
+      <form id="createForm">
+        <h2 id="createDialogTitle">Create a board</h2>
+        <label for="boardTitle">Board name</label>
+        <input id="boardTitle" name="boardTitle" type="text" required maxlength="48" autofocus>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="closeCreate" type="button">Cancel</button>
+          <button class="button button-primary" type="submit">Create board</button>
+        </div>
+      </form>
+    </dialog>
 
-      const canvas = document.getElementById("canvas");
-      const ctx = canvas.getContext("2d");
-
-      const container = document.getElementById("canvasContainer");
-
-      const colorPicker = document.getElementById("color");
-      const sizeSlider = document.getElementById("size");
-      const sizeValue = document.getElementById("sizeValue");
-
-      const penButton = document.getElementById("pen");
-      const eraserButton = document.getElementById("eraser");
-
-      let drawing = false;
-      let currentTool = "pen";
-      let history = [];
-
-      let lastPoint = null;
-
-      // Establish a high-resolution canvas.
-      function resizeCanvas() {
-        const rect = container.getBoundingClientRect();
-        const dpr = window.devicePixelRatio || 1;
-
-        canvas.width = rect.width * dpr;
-        canvas.height = rect.height * dpr;
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        redrawBoard();
-      }
-
-      function getPoint(event) {
-        const rect = canvas.getBoundingClientRect();
-
-        return {
-          x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-          y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height)),
-        };
-      }
-
-      function drawSegment(segment) {
-        const width = canvas.clientWidth;
-        const height = canvas.clientHeight;
-
-        ctx.save();
-
-        ctx.lineWidth = segment.width;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-
-        if (segment.tool === "eraser") {
-          ctx.globalCompositeOperation = "destination-out";
-        } else {
-          ctx.globalCompositeOperation = "source-over";
-          ctx.strokeStyle = segment.color;
-        }
-
-        ctx.beginPath();
-
-        ctx.moveTo(segment.x1 * width, segment.y1 * height);
-
-        ctx.lineTo(segment.x2 * width, segment.y2 * height);
-
-        ctx.stroke();
-        ctx.restore();
-      }
-
-      function redrawBoard() {
-        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
-
-        history.forEach(drawSegment);
-      }
-
-      // Receive existing drawings.
-      socket.on("board_history", (segments) => {
-        history = segments;
-        redrawBoard();
-      });
-
-      // Receive new drawings from everyone.
-      socket.on("draw_segment", (segment) => {
-        history.push(segment);
-        drawSegment(segment);
-      });
-
-      // Receive a board clear event.
-      socket.on("board_cleared", () => {
-        history = [];
-        redrawBoard();
-      });
-
-      socket.on("connect", () => {
-        document.getElementById("status").textContent = "Connected";
-      });
-
-      socket.on("disconnect", () => {
-        document.getElementById("status").textContent = "Disconnected";
-      });
-
-      socket.on("board_error", (data) => {
-        alert(data.message);
-      });
-
-      // Start drawing.
-      canvas.addEventListener("pointerdown", (event) => {
-        event.preventDefault();
-
-        drawing = true;
-        canvas.setPointerCapture(event.pointerId);
-
-        lastPoint = getPoint(event);
-      });
-
-      // Draw and broadcast each line segment.
-      canvas.addEventListener("pointermove", (event) => {
-        if (!drawing || !lastPoint) return;
-
-        event.preventDefault();
-
-        const point = getPoint(event);
-
-        const segment = {
-          x1: lastPoint.x,
-          y1: lastPoint.y,
-          x2: point.x,
-          y2: point.y,
-          color: colorPicker.value,
-          width: Number(sizeSlider.value),
-          tool: currentTool,
-        };
-
-        // Draw immediately for the local visitor.
-        drawSegment(segment);
-
-        // Send to the server for persistence and broadcast.
-        socket.emit("draw_segment", segment);
-
-        lastPoint = point;
-      });
-
-      function stopDrawing() {
-        drawing = false;
-        lastPoint = null;
-      }
-
-      canvas.addEventListener("pointerup", stopDrawing);
-      canvas.addEventListener("pointercancel", stopDrawing);
-      canvas.addEventListener("lostpointercapture", stopDrawing);
-
-      // Select pen.
-      penButton.addEventListener("click", () => {
-        currentTool = "pen";
-
-        penButton.classList.add("active");
-        eraserButton.classList.remove("active");
-      });
-
-      // Select eraser.
-      eraserButton.addEventListener("click", () => {
-        currentTool = "eraser";
-
-        eraserButton.classList.add("active");
-        penButton.classList.remove("active");
-      });
-
-      // Brush size.
-      sizeSlider.addEventListener("input", () => {
-        sizeValue.textContent = sizeSlider.value + "px";
-      });
-
-      // Clear the shared board.
-      document.getElementById("clear").addEventListener("click", () => {
-        if (confirm("Clear the drawing for EVERYONE?")) {
-          socket.emit("clear_board");
-        }
-      });
-
-      // Keep drawings correctly scaled.
-      window.addEventListener("resize", resizeCanvas);
-
-      resizeCanvas();
-    </script>
+    <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
+      <h2 id="shareDialogTitle">Share this board</h2>
+      <p>Anyone with the link can join and draw.</p>
+      <label for="shareUrl">Board link</label>
+      <input id="shareUrl" type="url" readonly>
+      <div class="dialog-actions">
+        <button class="button button-secondary" id="closeShare" type="button">Done</button>
+        <button class="button button-primary" id="copyLink" type="button">Copy link</button>
+      </div>
+    </dialog>
   </body>
 </html>
