@@ -17,6 +17,21 @@
       <symbol id="icon-eraser" viewBox="0 0 24 24">
         <path d="m7 12 8 8m-5 0h10M7 20l-3-3a2 2 0 0 1 0-2.8L14.2 4a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L9.8 20H7Z"/>
       </symbol>
+      <symbol id="icon-line" viewBox="0 0 24 24">
+        <path d="M5 19 19 5"/>
+      </symbol>
+      <symbol id="icon-rectangle" viewBox="0 0 24 24">
+        <rect x="4" y="6" width="16" height="12" rx="1"/>
+      </symbol>
+      <symbol id="icon-ellipse" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="12" rx="8" ry="6"/>
+      </symbol>
+      <symbol id="icon-fill" viewBox="0 0 24 24">
+        <path d="m5 12 7-7 7 7-7 7-7-7Zm0 0h14M9 2l5 5m5 9s-2 2.1-2 3.5a2 2 0 0 0 4 0c0-1.4-2-3.5-2-3.5Z"/>
+      </symbol>
+      <symbol id="icon-tools" viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </symbol>
       <symbol id="icon-undo" viewBox="0 0 24 24">
         <path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3"/>
       </symbol>
@@ -73,6 +88,9 @@
         <button class="icon-button" id="profile" type="button" aria-label="Change display name" title="Change display name">
           <svg aria-hidden="true"><use href="#icon-user"/></svg>
         </button>
+        <button class="icon-button" id="toggleTools" type="button" aria-label="Toggle drawing tools" aria-controls="drawingTools" aria-expanded="true" title="Toggle drawing tools">
+          <svg aria-hidden="true"><use href="#icon-tools"/></svg>
+        </button>
         {% if can_clear %}
         <details class="board-menu">
           <summary class="icon-button" aria-label="More board actions" title="More board actions">
@@ -89,20 +107,33 @@
     <main class="studio-workspace" aria-label="Drawing workspace">
       <div class="artboard-stage">
         <div id="canvasContainer">
-          <canvas id="canvas" aria-label="Shared drawing canvas"></canvas>
+          <canvas id="canvas" width="1600" height="1200" aria-label="Shared drawing canvas"></canvas>
+          <canvas id="shapePreview" width="1600" height="1200" aria-hidden="true"></canvas>
           <div id="cursors" aria-hidden="true"></div>
         </div>
       </div>
 
-      <div class="toolbar" role="group" aria-label="Drawing tools">
+      <div class="toolbar" id="drawingTools" role="group" aria-label="Drawing tools">
         <div class="tool-group brush-tools" role="group" aria-label="Brush type">
-          <button class="tool-button active" id="pen" type="button" aria-pressed="true" aria-label="Pen" title="Pen">
+          <button class="tool-button" id="pen" data-tool="pen" type="button" aria-pressed="true" aria-label="Pen" title="Pen">
             <svg aria-hidden="true"><use href="#icon-pen"/></svg>
             <span>Pen</span>
           </button>
-          <button class="tool-button" id="eraser" type="button" aria-pressed="false" aria-label="Eraser" title="Eraser">
+          <button class="tool-button" id="eraser" data-tool="eraser" type="button" aria-pressed="false" aria-label="Eraser" title="Eraser">
             <svg aria-hidden="true"><use href="#icon-eraser"/></svg>
             <span>Eraser</span>
+          </button>
+          <button class="tool-button" data-tool="line" type="button" aria-pressed="false" aria-label="Line" title="Line">
+            <svg aria-hidden="true"><use href="#icon-line"/></svg>
+          </button>
+          <button class="tool-button" data-tool="rectangle" type="button" aria-pressed="false" aria-label="Rectangle" title="Rectangle">
+            <svg aria-hidden="true"><use href="#icon-rectangle"/></svg>
+          </button>
+          <button class="tool-button" data-tool="circle" type="button" aria-pressed="false" aria-label="Ellipse" title="Ellipse">
+            <svg aria-hidden="true"><use href="#icon-ellipse"/></svg>
+          </button>
+          <button class="tool-button" data-tool="fill" type="button" aria-pressed="false" aria-label="Paint bucket" title="Paint bucket">
+            <svg aria-hidden="true"><use href="#icon-fill"/></svg>
           </button>
         </div>
 
@@ -117,7 +148,7 @@
 
         <div class="tool-group brush-size">
           <label for="size">Size</label>
-          <input id="size" type="range" min="1" max="30" value="4">
+          <input id="size" type="range" min="1" max="40" value="4">
           <output id="sizeValue" for="size">4 px</output>
         </div>
 

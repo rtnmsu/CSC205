@@ -331,6 +331,7 @@ summary svg {
 }
 
 #canvas,
+#shapePreview,
 #cursors {
   position: absolute;
   inset: 0;
@@ -345,6 +346,7 @@ summary svg {
   touch-action: none;
 }
 
+#shapePreview,
 #cursors {
   overflow: hidden;
   pointer-events: none;
@@ -389,6 +391,10 @@ summary svg {
   border-radius: 13px;
   background: var(--surface);
   box-shadow: 0 4px 7px #47361d0e, 0 11px 25px -13px #47361d46;
+}
+
+.toolbar[hidden] {
+  display: none;
 }
 
 .tool-group {

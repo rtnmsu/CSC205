@@ -11,12 +11,14 @@ function initializeBoard() {
   const get = (id) => document.getElementById(id);
   const socket = io({ autoConnect: false });
   const canvas = get("canvas");
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  const preview = get("shapePreview").getContext("2d");
   const cursorLayer = get("cursors");
   const roster = get("artists");
   const colorPicker = get("color");
   const sizeSlider = get("size");
   const presetColors = [...document.querySelectorAll("[data-color]")];
+  const toolButtons = [...document.querySelectorAll("[data-tool]")];
   const nameDialog = get("nameDialog");
   const createDialog = get("createDialog");
   const shareDialog = get("shareDialog");
@@ -65,42 +67,77 @@ function initializeBoard() {
     };
   }
 
-  function paint(context, segment, width, height) {
+  function floodFill(context, segment, width, height) {
+    const image = context.getImageData(0, 0, width, height);
+    const pixels = new Uint32Array(image.data.buffer);
+    const rgb = Number.parseInt(segment.color.slice(1), 16);
+    const rgba = new Uint8Array([rgb >> 16, rgb >> 8, rgb, 255]);
+    const fill = new Uint32Array(rgba.buffer)[0];
+    const startX = Math.min(width - 1, Math.floor(segment.x1 * width));
+    const startY = Math.min(height - 1, Math.floor(segment.y1 * height));
+    const start = startY * width + startX;
+    const target = pixels[start];
+    if (target === fill) return;
+
+    const queue = new Uint32Array(pixels.length);
+    let end = 0;
+    function visit(index) {
+      if (pixels[index] !== target) return;
+      pixels[index] = fill;
+      queue[end++] = index;
+    }
+    visit(start);
+    for (let cursor = 0; cursor < end; cursor++) {
+      const index = queue[cursor];
+      const x = index % width;
+      if (x > 0) visit(index - 1);
+      if (x < width - 1) visit(index + 1);
+      if (index >= width) visit(index - width);
+      if (index < pixels.length - width) visit(index + width);
+    }
+    context.putImageData(image, 0, 0);
+  }
+
+  function paint(context, segment) {
+    const { width, height } = context.canvas;
+    if (segment.tool === "fill") {
+      floodFill(context, segment, width, height);
+      return;
+    }
     context.save();
     context.globalCompositeOperation = segment.tool === "eraser" ? "destination-out" : "source-over";
     context.lineWidth = segment.width * width / 1000;
     context.lineCap = "round";
     context.strokeStyle = segment.color;
     context.fillStyle = segment.color;
-    context.beginPath();
-
-    const x = segment.x1 * width;
-    const y = segment.y1 * height;
-    if (segment.x1 === segment.x2 && segment.y1 === segment.y2) {
-      context.arc(x, y, context.lineWidth / 2, 0, 2 * Math.PI);
-      context.fill();
+    const x1 = segment.x1 * width;
+    const y1 = segment.y1 * height;
+    const x2 = segment.x2 * width;
+    const y2 = segment.y2 * height;
+    if (segment.tool === "rectangle") {
+      context.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
     } else {
-      context.moveTo(x, y);
-      context.lineTo(segment.x2 * width, segment.y2 * height);
-      context.stroke();
+      context.beginPath();
+      if (x1 === x2 && y1 === y2) {
+        context.arc(x1, y1, context.lineWidth / 2, 0, 2 * Math.PI);
+        context.fill();
+      } else {
+        if (segment.tool === "circle" && x1 !== x2 && y1 !== y2) {
+          context.ellipse((x1 + x2) / 2, (y1 + y2) / 2,
+            Math.abs(x2 - x1) / 2, Math.abs(y2 - y1) / 2, 0, 0, 2 * Math.PI);
+        } else {
+          context.moveTo(x1, y1);
+          context.lineTo(x2, y2);
+        }
+        context.stroke();
+      }
     }
     context.restore();
   }
 
   function redraw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    for (const segment of history) paint(ctx, segment, canvas.width, canvas.height);
-  }
-
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const density = window.devicePixelRatio || 1;
-    const width = Math.max(1, Math.round(rect.width * density));
-    const height = Math.max(1, Math.round(rect.height * density));
-    if (canvas.width === width && canvas.height === height) return;
-    canvas.width = width;
-    canvas.height = height;
-    redraw();
+    for (const segment of history) paint(ctx, segment);
   }
 
   function artistColor(id) {
@@ -166,8 +203,8 @@ function initializeBoard() {
     pendingCursor = null;
   }
 
-  function sendSegment(point) {
-    socket.emit("draw_segment", {
+  function drawingSegment(point) {
+    return {
       stroke: stroke.id,
       x1: stroke.point.x,
       y1: stroke.point.y,
@@ -176,7 +213,11 @@ function initializeBoard() {
       width: stroke.width,
       tool: stroke.tool,
       color: stroke.color,
-    });
+    };
+  }
+
+  function sendSegment(point) {
+    socket.emit("draw_segment", drawingSegment(point));
     stroke.point = point;
     stroke.moved = true;
   }
@@ -184,6 +225,7 @@ function initializeBoard() {
   function stopDrawing() {
     const pointer = stroke?.pointer;
     stroke = null;
+    preview.clearRect(0, 0, canvas.width, canvas.height);
     if (pointer !== undefined && canvas.hasPointerCapture(pointer)) {
       canvas.releasePointerCapture(pointer);
     }
@@ -205,14 +247,22 @@ function initializeBoard() {
     };
     canvas.setPointerCapture(event.pointerId);
     queueCursor(stroke.point);
+    if (stroke.tool === "fill") {
+      sendSegment(stroke.point);
+      stopDrawing();
+    }
   });
 
   canvas.addEventListener("pointermove", (event) => {
     if (!ready() || !event.isPrimary) return;
     const point = normalizedPoint(event);
     queueCursor(point);
-    if (stroke?.pointer === event.pointerId && (point.x !== stroke.point.x || point.y !== stroke.point.y)) {
-      sendSegment(point);
+    if (stroke?.pointer !== event.pointerId) return;
+    if (stroke.tool === "pen" || stroke.tool === "eraser") {
+      if (point.x !== stroke.point.x || point.y !== stroke.point.y) sendSegment(point);
+    } else {
+      preview.clearRect(0, 0, canvas.width, canvas.height);
+      paint(preview, drawingSegment(point));
     }
   });
 
@@ -240,8 +290,9 @@ function initializeBoard() {
 
   function setTool(next) {
     tool = next;
-    get("pen").setAttribute("aria-pressed", String(tool === "pen"));
-    get("eraser").setAttribute("aria-pressed", String(tool === "eraser"));
+    for (const button of toolButtons) {
+      button.setAttribute("aria-pressed", String(button.dataset.tool === tool));
+    }
   }
 
   function showColors() {
@@ -250,16 +301,22 @@ function initializeBoard() {
     }
   }
 
-  get("pen").addEventListener("click", () => setTool("pen"));
-  get("eraser").addEventListener("click", () => setTool("eraser"));
+  for (const button of toolButtons) {
+    button.addEventListener("click", () => setTool(button.dataset.tool));
+  }
+  get("toggleTools").addEventListener("click", (event) => {
+    const toolbar = get("drawingTools");
+    toolbar.hidden = !toolbar.hidden;
+    event.currentTarget.setAttribute("aria-expanded", String(!toolbar.hidden));
+  });
   colorPicker.addEventListener("input", () => {
-    setTool("pen");
+    if (tool === "eraser") setTool("pen");
     showColors();
   });
   for (const button of presetColors) {
     button.addEventListener("click", () => {
       colorPicker.value = button.dataset.color;
-      setTool("pen");
+      if (tool === "eraser") setTool("pen");
       showColors();
     });
   }
@@ -293,10 +350,10 @@ function initializeBoard() {
 
   get("export").addEventListener("click", () => {
     const artwork = document.createElement("canvas");
-    artwork.width = 1600;
-    artwork.height = 1200;
+    artwork.width = canvas.width;
+    artwork.height = canvas.height;
     const exportContext = artwork.getContext("2d");
-    for (const segment of history) paint(exportContext, segment, artwork.width, artwork.height);
+    exportContext.drawImage(canvas, 0, 0);
     exportContext.globalCompositeOperation = "destination-over";
     exportContext.fillStyle = "#ffffff";
     exportContext.fillRect(0, 0, artwork.width, artwork.height);
@@ -404,7 +461,7 @@ function initializeBoard() {
   });
   socket.on("draw_segment", (segment) => {
     history.push(segment);
-    paint(ctx, segment, canvas.width, canvas.height);
+    paint(ctx, segment);
   });
   socket.on("stroke_undone", (group) => {
     history = history.filter((segment) => segment.stroke_group !== group);
@@ -439,8 +496,6 @@ function initializeBoard() {
     updateStatus("Disconnected · reconnecting…");
   });
 
-  new ResizeObserver(resize).observe(get("canvasContainer"));
-  resize();
   updateStatus("Choose a name to join");
   if (name) connect();
   else nameDialog.showModal();

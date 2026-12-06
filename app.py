@@ -21,6 +21,7 @@ socketio = SocketIO(app, async_mode="threading", async_handlers=False)
 DATABASE = os.environ.get("WHITEBOARD_DATABASE", os.path.join(BASE_DIR, "whiteboard.db"))
 GUEST_COOKIE = "whiteboard_guest"
 MAX_SEGMENTS = 100_000
+DRAWING_TOOLS = ("pen", "eraser", "line", "rectangle", "circle", "fill")
 SEGMENT_FIELDS = "id, x1, y1, x2, y2, color, width, tool, stroke_group"
 board_lock = threading.Lock()
 artists = {}
@@ -171,7 +172,7 @@ def validate_segment(data):
     color = data.get("color")
     stroke = data.get("stroke")
     return (
-        data.get("tool") in ("pen", "eraser")
+        data.get("tool") in DRAWING_TOOLS
         and isinstance(color, str)
         and re.fullmatch(r"#[0-9a-fA-F]{6}", color) is not None
         and isinstance(stroke, str)
