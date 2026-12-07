@@ -15,6 +15,7 @@ app = Flask(
     __name__,
     template_folder=os.path.join(BASE_DIR, "app", "templates"),
     static_folder=os.path.join(BASE_DIR, "app", "static"),
+    static_url_path="/static"
 )
 socketio = SocketIO(app, async_mode="threading", async_handlers=False)
 
