@@ -802,24 +802,7 @@ def handle_clear_board():
 # START SERVER
 # =========================================================
 
-if __name__ == "__main__":
 
-    socketio.run(
-        app,
-
-        host=os.environ.get(
-            "WHITEBOARD_HOST",
-            "127.0.0.1",
-        ),
-
-        port=int(
-            os.environ.get(
-                "PORT",
-                "5000",
-            )
-        ),
-
-        debug=False,
-
-        allow_unsafe_werkzeug=True,
-    )
+if __name__ == '__main__':
+    port = int(os.environ.get("PORT", 10000))
+    app.run(host='0.0.0.0', port=port)
