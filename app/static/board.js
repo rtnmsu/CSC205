@@ -11,8 +11,16 @@ function initializeBoard() {
   const get = (id) => document.getElementById(id);
   const socket = io({ autoConnect: false });
   const canvas = get("canvas");
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  const preview = get("shapePreview").getContext("2d");
+  const previewCanvas = get("shapePreview");
+
+  const ctx = canvas.getContext("2d", {
+    willReadFrequently: true
+  });
+
+  const preview = previewCanvas.getContext("2d");
+
+  const CANVAS_ASPECT_RATIO = 16 / 9;
+  const MAX_CANVAS_DPR = 3;
   const cursorLayer = get("cursors");
   const roster = get("artists");
   const colorPicker = get("color");
@@ -139,6 +147,41 @@ function initializeBoard() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     for (const segment of history) paint(ctx, segment);
   }
+
+  function resizeCanvas() {
+    const rect = canvas.getBoundingClientRect();
+
+    if (!rect.width || !rect.height) return;
+
+    const dpr = Math.min(
+      window.devicePixelRatio || 1,
+      MAX_CANVAS_DPR
+    );
+
+    const width = Math.round(rect.width * dpr);
+    const height = Math.round(rect.height * dpr);
+
+    if (
+      canvas.width === width &&
+      canvas.height === height &&
+      previewCanvas.width === width &&
+      previewCanvas.height === height
+    ) {
+      return;
+    }
+
+    canvas.width = width;
+    canvas.height = height;
+
+    previewCanvas.width = width;
+    previewCanvas.height = height;
+
+    redraw();
+  }
+
+  const canvasResizeObserver = new ResizeObserver(resizeCanvas);
+  canvasResizeObserver.observe(canvas);
+  resizeCanvas();
 
   function artistColor(id) {
     return artistColors[parseInt(id.slice(0, 4), 16) % artistColors.length];
@@ -304,11 +347,6 @@ function initializeBoard() {
   for (const button of toolButtons) {
     button.addEventListener("click", () => setTool(button.dataset.tool));
   }
-  get("toggleTools").addEventListener("click", (event) => {
-    const toolbar = get("drawingTools");
-    toolbar.hidden = !toolbar.hidden;
-    event.currentTarget.setAttribute("aria-expanded", String(!toolbar.hidden));
-  });
   colorPicker.addEventListener("input", () => {
     if (tool === "eraser") setTool("pen");
     showColors();

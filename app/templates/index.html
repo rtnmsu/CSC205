@@ -1,205 +1,503 @@
 <!doctype html>
 <html lang="en">
-  <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f9f7f2">
-    <title>{{ board.title }} | Shared Canvas</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
-    <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
-    <script defer src="{{ url_for('static', filename='board.js') }}"></script>
-  </head>
-  <body data-board="{{ board.id }}" data-can-clear="{{ 'true' if can_clear else 'false' }}">
-    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
-      <symbol id="icon-pen" viewBox="0 0 24 24">
-        <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>
-      </symbol>
-      <symbol id="icon-eraser" viewBox="0 0 24 24">
-        <path d="m7 12 8 8m-5 0h10M7 20l-3-3a2 2 0 0 1 0-2.8L14.2 4a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L9.8 20H7Z"/>
-      </symbol>
-      <symbol id="icon-line" viewBox="0 0 24 24">
-        <path d="M5 19 19 5"/>
-      </symbol>
-      <symbol id="icon-rectangle" viewBox="0 0 24 24">
-        <rect x="4" y="6" width="16" height="12" rx="1"/>
-      </symbol>
-      <symbol id="icon-ellipse" viewBox="0 0 24 24">
-        <ellipse cx="12" cy="12" rx="8" ry="6"/>
-      </symbol>
-      <symbol id="icon-fill" viewBox="0 0 24 24">
-        <path d="m5 12 7-7 7 7-7 7-7-7Zm0 0h14M9 2l5 5m5 9s-2 2.1-2 3.5a2 2 0 0 0 4 0c0-1.4-2-3.5-2-3.5Z"/>
-      </symbol>
-      <symbol id="icon-tools" viewBox="0 0 24 24">
-        <path d="M4 6h16M4 12h16M4 18h16"/>
-      </symbol>
-      <symbol id="icon-undo" viewBox="0 0 24 24">
-        <path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3"/>
-      </symbol>
-      <symbol id="icon-export" viewBox="0 0 24 24">
-        <path d="M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
-      </symbol>
-      <symbol id="icon-link" viewBox="0 0 24 24">
-        <path d="M10 13a4 4 0 0 0 6 .4l3.6-3.6A4 4 0 0 0 14 4.2l-2 2m2 4.8a4 4 0 0 0-6-.4l-3.6 3.6a4 4 0 0 0 5.6 5.6l2-2"/>
-      </symbol>
-      <symbol id="icon-plus" viewBox="0 0 24 24">
-        <path d="M12 5v14M5 12h14"/>
-      </symbol>
-      <symbol id="icon-user" viewBox="0 0 24 24">
-        <circle cx="12" cy="8" r="3.3"/>
-        <path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>
-      </symbol>
-      <symbol id="icon-dots" viewBox="0 0 24 24">
-        <circle cx="5" cy="12" r="1" fill="currentColor"/>
-        <circle cx="12" cy="12" r="1" fill="currentColor"/>
-        <circle cx="19" cy="12" r="1" fill="currentColor"/>
-      </symbol>
-    </svg>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f7f2">
+  <title>{{ board.title }} | Shared Canvas</title>
 
-    <header class="studio-header">
-      <div class="board-context">
-        <a class="studio-brand" href="/" aria-label="Shared Canvas public board" title="Public board">
-          <svg viewBox="0 0 36 36" aria-hidden="true">
-            <path d="M9 23c4.5.5 6.1-9.4 10.6-10.9 2.3-.8 2.8 1.5 1.6 3.7-1.2 2.1-2 4.6.2 4.8 1.8.2 3.2-1.4 5.7-2.7"/>
-          </svg>
-          <span>Shared Canvas</span>
-        </a>
-        <div class="board-title">
-          <h1 id="boardHeading">{{ board.title }}</h1>
-          {% if board.id != 'public' %}
-          <a href="/">Public board</a>
-          {% endif %}
-        </div>
-      </div>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-      <div class="room-presence">
-        <div id="artists" aria-label="Artists on this board"></div>
-        <span id="status" role="status" data-ready="false">Connecting…</span>
-      </div>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
 
-      <div class="board-actions">
-        <button class="button button-secondary" id="newBoard" type="button" aria-label="New board" title="New board">
-          <svg aria-hidden="true"><use href="#icon-plus"/></svg>
-          <span>New board</span>
-        </button>
-        <button class="button button-primary" id="share" type="button">
-          <svg aria-hidden="true"><use href="#icon-link"/></svg>
-          <span>Share</span>
-        </button>
-        <button class="icon-button" id="profile" type="button" aria-label="Change display name" title="Change display name">
-          <svg aria-hidden="true"><use href="#icon-user"/></svg>
-        </button>
-        <button class="icon-button" id="toggleTools" type="button" aria-label="Toggle drawing tools" aria-controls="drawingTools" aria-expanded="true" title="Toggle drawing tools">
-          <svg aria-hidden="true"><use href="#icon-tools"/></svg>
-        </button>
-        {% if can_clear %}
-        <details class="board-menu">
-          <summary class="icon-button" aria-label="More board actions" title="More board actions">
-            <svg aria-hidden="true"><use href="#icon-dots"/></svg>
-          </summary>
-          <div class="board-menu-content">
-            <button class="button danger-button" id="clear" type="button" disabled>Clear board</button>
-          </div>
-        </details>
+  <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script defer src="{{ url_for('static', filename='board.js') }}"></script>
+</head>
+
+<body data-board="{{ board.id }}" data-can-clear="{{ 'true' if can_clear else 'false' }}">
+
+  <!-- SVG Icons -->
+  <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+
+    <symbol id="icon-pen" viewBox="0 0 24 24">
+      <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>
+    </symbol>
+
+    <symbol id="icon-eraser" viewBox="0 0 24 24">
+      <path d="m7 12 8 8m-5 0h10M7 20l-3-3a2 2 0 0 1 0-2.8L14.2 4a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L9.8 20H7Z"/>
+    </symbol>
+
+    <symbol id="icon-undo" viewBox="0 0 24 24">
+      <path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3"/>
+    </symbol>
+
+    <symbol id="icon-export" viewBox="0 0 24 24">
+      <path d="M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+    </symbol>
+
+    <symbol id="icon-link" viewBox="0 0 24 24">
+      <path d="M10 13a4 4 0 0 0 6 .4l3.6-3.6A4 4 0 0 0 14 4.2l-2 2m2 4.8a4 4 0 0 0-6-.4l-3.6 3.6a4 4 0 0 0 5.6 5.6l2-2"/>
+    </symbol>
+
+    <symbol id="icon-plus" viewBox="0 0 24 24">
+      <path d="M12 5v14M5 12h14"/>
+    </symbol>
+
+    <symbol id="icon-user" viewBox="0 0 24 24">
+      <circle cx="12" cy="8" r="3.3"/>
+      <path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>
+    </symbol>
+
+    <symbol id="icon-dots" viewBox="0 0 24 24">
+      <circle cx="5" cy="12" r="1" fill="currentColor"/>
+      <circle cx="12" cy="12" r="1" fill="currentColor"/>
+      <circle cx="19" cy="12" r="1" fill="currentColor"/>
+    </symbol>
+
+    <symbol id="icon-line" viewBox="0 0 24 24">
+      <path d="M5 19 19 5"/>
+    </symbol>
+
+    <symbol id="icon-rectangle" viewBox="0 0 24 24">
+      <rect x="4" y="5" width="16" height="14" rx="1"/>
+    </symbol>
+
+    <symbol id="icon-circle" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="8"/>
+    </symbol>
+
+    <symbol id="icon-fill" viewBox="0 0 24 24">
+      <path d="m4 14 8-10 8 10-8 7-8-7Z"/>
+      <path d="M17 17h.01M20 14l2 2"/>
+    </symbol>
+
+    <symbol id="icon-sliders" viewBox="0 0 24 24">
+      <path d="M4 7h9m4 0h3M4 17h3m4 0h9"/>
+      <circle cx="15" cy="7" r="2"/>
+      <circle cx="9" cy="17" r="2"/>
+    </symbol>
+
+  </svg>
+
+
+  <!-- Header -->
+  <header class="studio-header">
+
+    <div class="board-context">
+
+      <a class="studio-brand" href="/" aria-label="Shared Canvas public board" title="Public board">
+
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path d="M9 23c4.5.5 6.1-9.4 10.6-10.9 2.3-.8 2.8 1.5 1.6 3.7-1.2 2.1-2 4.6.2 4.8 1.8.2 3.2-1.4 5.7-2.7"/>
+        </svg>
+
+        <span>Shared Canvas</span>
+      </a>
+
+      <div class="board-title">
+        <h1 id="boardHeading">{{ board.title }}</h1>
+
+        {% if board.id != 'public' %}
+        <a href="/">Public board</a>
         {% endif %}
       </div>
-    </header>
 
-    <main class="studio-workspace" aria-label="Drawing workspace">
-      <div class="artboard-stage">
-        <div id="canvasContainer">
-          <canvas id="canvas" width="1600" height="1200" aria-label="Shared drawing canvas"></canvas>
-          <canvas id="shapePreview" width="1600" height="1200" aria-hidden="true"></canvas>
-          <div id="cursors" aria-hidden="true"></div>
+    </div>
+
+
+    <!-- Online Users -->
+    <div class="room-presence">
+      <div id="artists" aria-label="Artists on this board"></div>
+      <span id="status" role="status" data-ready="false">Connecting…</span>
+    </div>
+
+
+    <!-- Header Actions -->
+    <div class="board-actions">
+
+      <button class="button button-secondary" id="newBoard" type="button">
+        <svg aria-hidden="true"><use href="#icon-plus"/></svg>
+        <span>New board</span>
+      </button>
+
+      <button class="button button-primary" id="share" type="button">
+        <svg aria-hidden="true"><use href="#icon-link"/></svg>
+        <span>Share</span>
+      </button>
+
+      <button class="icon-button" id="profile" type="button"
+        aria-label="Change display name" title="Change display name">
+        <svg aria-hidden="true"><use href="#icon-user"/></svg>
+      </button>
+
+      {% if can_clear %}
+      <details class="board-menu">
+        <summary class="icon-button" aria-label="More board actions">
+          <svg aria-hidden="true"><use href="#icon-dots"/></svg>
+        </summary>
+
+        <div class="board-menu-content">
+          <button class="button danger-button" id="clear" type="button" disabled>
+            Clear board
+          </button>
         </div>
+      </details>
+      {% endif %}
+
+    </div>
+
+  </header>
+
+
+  <!-- Drawing Workspace -->
+  <main class="studio-workspace" aria-label="Drawing workspace">
+
+    <div class="artboard-stage">
+
+      <div id="canvasContainer" style="position:relative;">
+
+        <canvas id="canvas" aria-label="Shared drawing canvas"></canvas>
+
+        <!-- Shape Preview Layer -->
+        <canvas
+          id="shapePreview"
+          aria-hidden="true"
+          style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;">
+        </canvas>
+
+        <!-- Remote Cursors -->
+        <div id="cursors" aria-hidden="true"></div>
+
       </div>
 
-      <div class="toolbar" id="drawingTools" role="group" aria-label="Drawing tools">
-        <div class="tool-group brush-tools" role="group" aria-label="Brush type">
-          <button class="tool-button" id="pen" data-tool="pen" type="button" aria-pressed="true" aria-label="Pen" title="Pen">
+    </div>
+
+
+    <!-- Drawing Toolbar -->
+    <div class="toolbar-container">
+
+      <div class="toolbar" id="drawingTools" role="toolbar" aria-label="Drawing tools">
+
+
+        <!-- Drawing Tools -->
+        <div class="tool-group brush-tools" role="group" aria-label="Drawing tools">
+
+          <button class="tool-button active"
+            id="pen"
+            data-tool="pen"
+            type="button"
+            aria-pressed="true"
+            title="Pen">
+
             <svg aria-hidden="true"><use href="#icon-pen"/></svg>
             <span>Pen</span>
+
           </button>
-          <button class="tool-button" id="eraser" data-tool="eraser" type="button" aria-pressed="false" aria-label="Eraser" title="Eraser">
+
+
+          <button class="tool-button"
+            id="eraser"
+            data-tool="eraser"
+            type="button"
+            aria-pressed="false"
+            title="Eraser">
+
             <svg aria-hidden="true"><use href="#icon-eraser"/></svg>
             <span>Eraser</span>
+
           </button>
-          <button class="tool-button" data-tool="line" type="button" aria-pressed="false" aria-label="Line" title="Line">
+
+
+          <button class="tool-button"
+            id="line"
+            data-tool="line"
+            type="button"
+            aria-pressed="false"
+            title="Line">
+
             <svg aria-hidden="true"><use href="#icon-line"/></svg>
+            <span>Line</span>
+
           </button>
-          <button class="tool-button" data-tool="rectangle" type="button" aria-pressed="false" aria-label="Rectangle" title="Rectangle">
+
+
+          <button class="tool-button"
+            id="rectangle"
+            data-tool="rectangle"
+            type="button"
+            aria-pressed="false"
+            title="Rectangle">
+
             <svg aria-hidden="true"><use href="#icon-rectangle"/></svg>
+            <span>Rectangle</span>
+
           </button>
-          <button class="tool-button" data-tool="circle" type="button" aria-pressed="false" aria-label="Ellipse" title="Ellipse">
-            <svg aria-hidden="true"><use href="#icon-ellipse"/></svg>
+
+
+          <button class="tool-button"
+            id="circle"
+            data-tool="circle"
+            type="button"
+            aria-pressed="false"
+            title="Circle">
+
+            <svg aria-hidden="true"><use href="#icon-circle"/></svg>
+            <span>Circle</span>
+
           </button>
-          <button class="tool-button" data-tool="fill" type="button" aria-pressed="false" aria-label="Paint bucket" title="Paint bucket">
+
+
+          <button class="tool-button"
+            id="fill"
+            data-tool="fill"
+            type="button"
+            aria-pressed="false"
+            title="Fill">
+
             <svg aria-hidden="true"><use href="#icon-fill"/></svg>
+            <span>Fill</span>
+
           </button>
+
         </div>
 
+
+        <!-- Color Palette -->
         <div class="tool-group palette" role="group" aria-label="Brush color">
-          <button class="swatch" type="button" data-color="#27251f" style="--swatch: #27251f" aria-label="Ink" title="Ink" aria-pressed="true"></button>
-          <button class="swatch" type="button" data-color="#bc452b" style="--swatch: #bc452b" aria-label="Terracotta" title="Terracotta" aria-pressed="false"></button>
-          <button class="swatch" type="button" data-color="#eab04c" style="--swatch: #eab04c" aria-label="Gold" title="Gold" aria-pressed="false"></button>
-          <button class="swatch" type="button" data-color="#42755d" style="--swatch: #42755d" aria-label="Fern" title="Fern" aria-pressed="false"></button>
-          <button class="swatch" type="button" data-color="#476894" style="--swatch: #476894" aria-label="Indigo" title="Indigo" aria-pressed="false"></button>
-          <input id="color" type="color" value="#27251f" aria-label="Custom brush color" title="Custom brush color">
+
+          <button class="swatch"
+            type="button"
+            data-color="#27251f"
+            style="--swatch:#27251f"
+            aria-label="Ink"
+            title="Ink"
+            aria-pressed="true">
+          </button>
+
+
+          <button class="swatch"
+            type="button"
+            data-color="#bc452b"
+            style="--swatch:#bc452b"
+            aria-label="Terracotta"
+            title="Terracotta"
+            aria-pressed="false">
+          </button>
+
+
+          <button class="swatch"
+            type="button"
+            data-color="#eab04c"
+            style="--swatch:#eab04c"
+            aria-label="Gold"
+            title="Gold"
+            aria-pressed="false">
+          </button>
+
+
+          <button class="swatch"
+            type="button"
+            data-color="#42755d"
+            style="--swatch:#42755d"
+            aria-label="Fern"
+            title="Fern"
+            aria-pressed="false">
+          </button>
+
+
+          <button class="swatch"
+            type="button"
+            data-color="#476894"
+            style="--swatch:#476894"
+            aria-label="Indigo"
+            title="Indigo"
+            aria-pressed="false">
+          </button>
+
+
+          <button class="swatch"
+            type="button"
+            data-color="#a855f7"
+            style="--swatch:#a855f7"
+            aria-label="Purple"
+            title="Purple"
+            aria-pressed="false">
+          </button>
+
+
+          <!-- Custom Color -->
+          <input
+            id="color"
+            type="color"
+            value="#27251f"
+            aria-label="Custom brush color"
+            title="Custom brush color">
+
         </div>
 
-        <div class="tool-group brush-size">
+
+        <!-- Brush Size -->
+        <div class="tool-group brush-size" role="group" aria-label="Brush size">
+
           <label for="size">Size</label>
-          <input id="size" type="range" min="1" max="40" value="4">
+
+          <input
+            id="size"
+            type="range"
+            min="1"
+            max="40"
+            value="4">
+
           <output id="sizeValue" for="size">4 px</output>
+
         </div>
 
+
+        <!-- History and Export -->
         <div class="tool-group history-tools">
-          <button class="tool-button" id="undo" type="button" aria-label="Undo my last stroke" title="Undo my last stroke" disabled>
+
+          <button
+            class="tool-button"
+            id="undo"
+            type="button"
+            aria-label="Undo my last stroke"
+            title="Undo"
+            disabled>
+
             <svg aria-hidden="true"><use href="#icon-undo"/></svg>
             <span>Undo</span>
+
           </button>
-          <button class="tool-button export-button" id="export" type="button" aria-label="Export PNG" title="Export PNG" disabled>
+
+
+          <button
+            class="tool-button export-button"
+            id="export"
+            type="button"
+            aria-label="Export PNG"
+            title="Export PNG"
+            disabled>
+
             <svg aria-hidden="true"><use href="#icon-export"/></svg>
             <span>Export PNG</span>
+
           </button>
+
         </div>
+
       </div>
-    </main>
 
-    <p id="notice" role="status"></p>
+    </div>
 
-    <dialog id="nameDialog" aria-labelledby="nameDialogTitle">
-      <form id="nameForm">
-        <h2 id="nameDialogTitle">Your display name</h2>
-        <p>Your name appears beside your cursor while you draw.</p>
-        <label for="guestName">Display name</label>
-        <input id="guestName" name="guestName" type="text" required maxlength="24" autocomplete="nickname" autofocus>
-        <div class="dialog-actions">
-          <button class="button button-primary" type="submit">Continue</button>
-        </div>
-      </form>
-    </dialog>
+  </main>
 
-    <dialog id="createDialog" aria-labelledby="createDialogTitle">
-      <form id="createForm">
-        <h2 id="createDialogTitle">Create a board</h2>
-        <label for="boardTitle">Board name</label>
-        <input id="boardTitle" name="boardTitle" type="text" required maxlength="48" autofocus>
-        <div class="dialog-actions">
-          <button class="button button-secondary" id="closeCreate" type="button">Cancel</button>
-          <button class="button button-primary" type="submit">Create board</button>
-        </div>
-      </form>
-    </dialog>
 
-    <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
-      <h2 id="shareDialogTitle">Share this board</h2>
-      <p>Anyone with the link can join and draw.</p>
-      <label for="shareUrl">Board link</label>
-      <input id="shareUrl" type="url" readonly>
+  <!-- Notification -->
+  <p id="notice" role="status" aria-live="polite" hidden></p>
+
+
+  <!-- Display Name Dialog -->
+  <dialog id="nameDialog" aria-labelledby="nameDialogTitle">
+
+    <form id="nameForm">
+
+      <h2 id="nameDialogTitle">Your display name</h2>
+
+      <p>Your name appears beside your cursor while you draw.</p>
+
+      <label for="guestName">Display name</label>
+
+      <input
+        id="guestName"
+        name="guestName"
+        type="text"
+        required
+        maxlength="24"
+        autocomplete="nickname"
+        autofocus>
+
       <div class="dialog-actions">
-        <button class="button button-secondary" id="closeShare" type="button">Done</button>
-        <button class="button button-primary" id="copyLink" type="button">Copy link</button>
+
+        <button class="button button-primary" type="submit">
+          Continue
+        </button>
+
       </div>
-    </dialog>
-  </body>
+
+    </form>
+
+  </dialog>
+
+
+  <!-- Create Board Dialog -->
+  <dialog id="createDialog" aria-labelledby="createDialogTitle">
+
+    <form id="createForm">
+
+      <h2 id="createDialogTitle">Create a board</h2>
+
+      <label for="boardTitle">Board name</label>
+
+      <input
+        id="boardTitle"
+        name="boardTitle"
+        type="text"
+        required
+        maxlength="48"
+        autofocus>
+
+      <div class="dialog-actions">
+
+        <button
+          class="button button-secondary"
+          id="closeCreate"
+          type="button">
+          Cancel
+        </button>
+
+        <button class="button button-primary" type="submit">
+          Create board
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
+
+  <!-- Share Board Dialog -->
+  <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
+
+    <h2 id="shareDialogTitle">Share this board</h2>
+
+    <p>Anyone with the link can join and draw.</p>
+
+    <label for="shareUrl">Board link</label>
+
+    <input id="shareUrl" type="url" readonly>
+
+    <div class="dialog-actions">
+
+      <button
+        class="button button-secondary"
+        id="closeShare"
+        type="button">
+        Done
+      </button>
+
+      <button
+        class="button button-primary"
+        id="copyLink"
+        type="button">
+        Copy link
+      </button>
+
+    </div>
+
+  </dialog>
+
+</body>
 </html>
