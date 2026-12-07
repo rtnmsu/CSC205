@@ -1,519 +1,205 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <meta name="theme-color" content="#ffffff" />
-    <title>Doodle Board</title>
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
-    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
-    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f9f7f2">
+    <title>{{ board.title }} | Shared Canvas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <script defer src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+    <script defer src="{{ url_for('static', filename='board.js') }}"></script>
   </head>
-  <body class="canvas-bg">
+  <body data-board="{{ board.id }}" data-can-clear="{{ 'true' if can_clear else 'false' }}">
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="icon-pen" viewBox="0 0 24 24">
+        <path d="m14 6 4 4M4 20l4.5-1 11-11a2.8 2.8 0 0 0-4-4l-11 11L4 20Z"/>
+      </symbol>
+      <symbol id="icon-eraser" viewBox="0 0 24 24">
+        <path d="m7 12 8 8m-5 0h10M7 20l-3-3a2 2 0 0 1 0-2.8L14.2 4a2 2 0 0 1 2.8 0l3 3a2 2 0 0 1 0 2.8L9.8 20H7Z"/>
+      </symbol>
+      <symbol id="icon-line" viewBox="0 0 24 24">
+        <path d="M5 19 19 5"/>
+      </symbol>
+      <symbol id="icon-rectangle" viewBox="0 0 24 24">
+        <rect x="4" y="6" width="16" height="12" rx="1"/>
+      </symbol>
+      <symbol id="icon-ellipse" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="12" rx="8" ry="6"/>
+      </symbol>
+      <symbol id="icon-fill" viewBox="0 0 24 24">
+        <path d="m5 12 7-7 7 7-7 7-7-7Zm0 0h14M9 2l5 5m5 9s-2 2.1-2 3.5a2 2 0 0 0 4 0c0-1.4-2-3.5-2-3.5Z"/>
+      </symbol>
+      <symbol id="icon-tools" viewBox="0 0 24 24">
+        <path d="M4 6h16M4 12h16M4 18h16"/>
+      </symbol>
+      <symbol id="icon-undo" viewBox="0 0 24 24">
+        <path d="m9 5-5 5 5 5M4 10h10a5 5 0 0 1 0 10h-3"/>
+      </symbol>
+      <symbol id="icon-export" viewBox="0 0 24 24">
+        <path d="M12 3v12m-4-4 4 4 4-4M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/>
+      </symbol>
+      <symbol id="icon-link" viewBox="0 0 24 24">
+        <path d="M10 13a4 4 0 0 0 6 .4l3.6-3.6A4 4 0 0 0 14 4.2l-2 2m2 4.8a4 4 0 0 0-6-.4l-3.6 3.6a4 4 0 0 0 5.6 5.6l2-2"/>
+      </symbol>
+      <symbol id="icon-plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14"/>
+      </symbol>
+      <symbol id="icon-user" viewBox="0 0 24 24">
+        <circle cx="12" cy="8" r="3.3"/>
+        <path d="M5 20v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/>
+      </symbol>
+      <symbol id="icon-dots" viewBox="0 0 24 24">
+        <circle cx="5" cy="12" r="1" fill="currentColor"/>
+        <circle cx="12" cy="12" r="1" fill="currentColor"/>
+        <circle cx="19" cy="12" r="1" fill="currentColor"/>
+      </symbol>
+    </svg>
 
-    <!-- Top bar -->
-    <header class="topbar">
-      <div class="brand">
-        <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-paintbrush"></i></span>
-        <h1>Doodle Board</h1>
-        <span class="connection-status" role="status">
-          <span id="status-dot" class="status-dot connecting"></span>
-          <span id="status-text">Connecting…</span>
-        </span>
+    <header class="studio-header">
+      <div class="board-context">
+        <a class="studio-brand" href="/" aria-label="Shared Canvas public board" title="Public board">
+          <svg viewBox="0 0 36 36" aria-hidden="true">
+            <path d="M9 23c4.5.5 6.1-9.4 10.6-10.9 2.3-.8 2.8 1.5 1.6 3.7-1.2 2.1-2 4.6.2 4.8 1.8.2 3.2-1.4 5.7-2.7"/>
+          </svg>
+          <span>Shared Canvas</span>
+        </a>
+        <div class="board-title">
+          <h1 id="boardHeading">{{ board.title }}</h1>
+          {% if board.id != 'public' %}
+          <a href="/">Public board</a>
+          {% endif %}
+        </div>
       </div>
 
-      <div class="topbar-actions">
-        <button id="toolbar-toggle" class="btn" type="button" aria-expanded="true" aria-controls="toolbar-dock" title="Show or hide the tools">
-          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
-          <span id="toolbar-toggle-label" class="btn-label">Hide tools</span>
+      <div class="room-presence">
+        <div id="artists" aria-label="Artists on this board"></div>
+        <span id="status" role="status" data-ready="false">Connecting…</span>
+      </div>
+
+      <div class="board-actions">
+        <button class="button button-secondary" id="newBoard" type="button" aria-label="New board" title="New board">
+          <svg aria-hidden="true"><use href="#icon-plus"/></svg>
+          <span>New board</span>
         </button>
-        <button id="download-btn" class="btn btn-primary" type="button" title="Download the board as a PNG">
-          <i class="fa-solid fa-download" aria-hidden="true"></i>
-          <span class="btn-label">Download</span>
+        <button class="button button-primary" id="share" type="button">
+          <svg aria-hidden="true"><use href="#icon-link"/></svg>
+          <span>Share</span>
         </button>
+        <button class="icon-button" id="profile" type="button" aria-label="Change display name" title="Change display name">
+          <svg aria-hidden="true"><use href="#icon-user"/></svg>
+        </button>
+        <button class="icon-button" id="toggleTools" type="button" aria-label="Toggle drawing tools" aria-controls="drawingTools" aria-expanded="true" title="Toggle drawing tools">
+          <svg aria-hidden="true"><use href="#icon-tools"/></svg>
+        </button>
+        {% if can_clear %}
+        <details class="board-menu">
+          <summary class="icon-button" aria-label="More board actions" title="More board actions">
+            <svg aria-hidden="true"><use href="#icon-dots"/></svg>
+          </summary>
+          <div class="board-menu-content">
+            <button class="button danger-button" id="clear" type="button" disabled>Clear board</button>
+          </div>
+        </details>
+        {% endif %}
       </div>
     </header>
 
-    <!-- Board -->
-    <main class="stage">
-      <div class="board">
-        <canvas id="drawing-canvas" aria-label="Shared drawing board"></canvas>
+    <main class="studio-workspace" aria-label="Drawing workspace">
+      <div class="artboard-stage">
+        <div id="canvasContainer">
+          <canvas id="canvas" width="1600" height="1200" aria-label="Shared drawing canvas"></canvas>
+          <canvas id="shapePreview" width="1600" height="1200" aria-hidden="true"></canvas>
+          <div id="cursors" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="toolbar" id="drawingTools" role="group" aria-label="Drawing tools">
+        <div class="tool-group brush-tools" role="group" aria-label="Brush type">
+          <button class="tool-button" id="pen" data-tool="pen" type="button" aria-pressed="true" aria-label="Pen" title="Pen">
+            <svg aria-hidden="true"><use href="#icon-pen"/></svg>
+            <span>Pen</span>
+          </button>
+          <button class="tool-button" id="eraser" data-tool="eraser" type="button" aria-pressed="false" aria-label="Eraser" title="Eraser">
+            <svg aria-hidden="true"><use href="#icon-eraser"/></svg>
+            <span>Eraser</span>
+          </button>
+          <button class="tool-button" data-tool="line" type="button" aria-pressed="false" aria-label="Line" title="Line">
+            <svg aria-hidden="true"><use href="#icon-line"/></svg>
+          </button>
+          <button class="tool-button" data-tool="rectangle" type="button" aria-pressed="false" aria-label="Rectangle" title="Rectangle">
+            <svg aria-hidden="true"><use href="#icon-rectangle"/></svg>
+          </button>
+          <button class="tool-button" data-tool="circle" type="button" aria-pressed="false" aria-label="Ellipse" title="Ellipse">
+            <svg aria-hidden="true"><use href="#icon-ellipse"/></svg>
+          </button>
+          <button class="tool-button" data-tool="fill" type="button" aria-pressed="false" aria-label="Paint bucket" title="Paint bucket">
+            <svg aria-hidden="true"><use href="#icon-fill"/></svg>
+          </button>
+        </div>
+
+        <div class="tool-group palette" role="group" aria-label="Brush color">
+          <button class="swatch" type="button" data-color="#27251f" style="--swatch: #27251f" aria-label="Ink" title="Ink" aria-pressed="true"></button>
+          <button class="swatch" type="button" data-color="#bc452b" style="--swatch: #bc452b" aria-label="Terracotta" title="Terracotta" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-color="#eab04c" style="--swatch: #eab04c" aria-label="Gold" title="Gold" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-color="#42755d" style="--swatch: #42755d" aria-label="Fern" title="Fern" aria-pressed="false"></button>
+          <button class="swatch" type="button" data-color="#476894" style="--swatch: #476894" aria-label="Indigo" title="Indigo" aria-pressed="false"></button>
+          <input id="color" type="color" value="#27251f" aria-label="Custom brush color" title="Custom brush color">
+        </div>
+
+        <div class="tool-group brush-size">
+          <label for="size">Size</label>
+          <input id="size" type="range" min="1" max="40" value="4">
+          <output id="sizeValue" for="size">4 px</output>
+        </div>
+
+        <div class="tool-group history-tools">
+          <button class="tool-button" id="undo" type="button" aria-label="Undo my last stroke" title="Undo my last stroke" disabled>
+            <svg aria-hidden="true"><use href="#icon-undo"/></svg>
+            <span>Undo</span>
+          </button>
+          <button class="tool-button export-button" id="export" type="button" aria-label="Export PNG" title="Export PNG" disabled>
+            <svg aria-hidden="true"><use href="#icon-export"/></svg>
+            <span>Export PNG</span>
+          </button>
+        </div>
       </div>
     </main>
 
-    <!-- Tool dock -->
-    <div id="toolbar-dock" class="dock-wrap">
-      <div class="dock" role="toolbar" aria-label="Drawing tools">
+    <p id="notice" role="status"></p>
 
-        <div class="group" role="group" aria-label="Tools">
-          <button id="tool-pen" class="tool-btn active" type="button" data-tip="Pen" aria-label="Pen" aria-pressed="true">
-            <i class="fa-solid fa-pen" aria-hidden="true"></i>
-          </button>
-          <button id="tool-eraser" class="tool-btn" type="button" data-tip="Eraser" aria-label="Eraser" aria-pressed="false">
-            <i class="fa-solid fa-eraser" aria-hidden="true"></i>
-          </button>
-          <button id="tool-line" class="tool-btn" type="button" data-tip="Line" aria-label="Line" aria-pressed="false">
-            <i class="fa-solid fa-slash" aria-hidden="true"></i>
-          </button>
-          <button id="tool-rectangle" class="tool-btn" type="button" data-tip="Rectangle" aria-label="Rectangle" aria-pressed="false">
-            <i class="fa-regular fa-square" aria-hidden="true"></i>
-          </button>
-          <button id="tool-circle" class="tool-btn" type="button" data-tip="Circle" aria-label="Circle" aria-pressed="false">
-            <i class="fa-regular fa-circle" aria-hidden="true"></i>
-          </button>
-          <button id="tool-fill" class="tool-btn" type="button" data-tip="Fill" aria-label="Fill" aria-pressed="false">
-            <i class="fa-solid fa-fill-drip" aria-hidden="true"></i>
-          </button>
+    <dialog id="nameDialog" aria-labelledby="nameDialogTitle">
+      <form id="nameForm">
+        <h2 id="nameDialogTitle">Your display name</h2>
+        <p>Your name appears beside your cursor while you draw.</p>
+        <label for="guestName">Display name</label>
+        <input id="guestName" name="guestName" type="text" required maxlength="24" autocomplete="nickname" autofocus>
+        <div class="dialog-actions">
+          <button class="button button-primary" type="submit">Continue</button>
         </div>
+      </form>
+    </dialog>
 
-        <div class="group color-group" role="group" aria-label="Colors">
-          <button class="color-swatch charcoal selected" type="button" data-color="#0f172a" data-tip="Charcoal" aria-label="Charcoal" aria-pressed="true"></button>
-          <button class="color-swatch red" type="button" data-color="#ef4444" data-tip="Red" aria-label="Red" aria-pressed="false"></button>
-          <button class="color-swatch amber" type="button" data-color="#f59e0b" data-tip="Amber" aria-label="Amber" aria-pressed="false"></button>
-          <button class="color-swatch emerald" type="button" data-color="#10b981" data-tip="Emerald" aria-label="Emerald" aria-pressed="false"></button>
-          <button class="color-swatch blue" type="button" data-color="#3b82f6" data-tip="Blue" aria-label="Blue" aria-pressed="false"></button>
-          <button class="color-swatch purple" type="button" data-color="#a855f7" data-tip="Purple" aria-label="Purple" aria-pressed="false"></button>
-
-          <label id="custom-color" class="custom-color" data-tip="Custom color">
-            <input type="color" id="custom-color-picker" value="#3b82f6" aria-label="Custom color" />
-          </label>
+    <dialog id="createDialog" aria-labelledby="createDialogTitle">
+      <form id="createForm">
+        <h2 id="createDialogTitle">Create a board</h2>
+        <label for="boardTitle">Board name</label>
+        <input id="boardTitle" name="boardTitle" type="text" required maxlength="48" autofocus>
+        <div class="dialog-actions">
+          <button class="button button-secondary" id="closeCreate" type="button">Cancel</button>
+          <button class="button button-primary" type="submit">Create board</button>
         </div>
+      </form>
+    </dialog>
 
-        <div class="group size-group" role="group" aria-label="Brush size">
-          <div class="brush-well" aria-hidden="true">
-            <span id="brush-preview"></span>
-          </div>
-          <input type="range" id="brush-size" min="1" max="40" value="4" aria-label="Brush size" />
-          <output id="brush-value" for="brush-size">4px</output>
-        </div>
-
+    <dialog id="shareDialog" aria-labelledby="shareDialogTitle">
+      <h2 id="shareDialogTitle">Share this board</h2>
+      <p>Anyone with the link can join and draw.</p>
+      <label for="shareUrl">Board link</label>
+      <input id="shareUrl" type="url" readonly>
+      <div class="dialog-actions">
+        <button class="button button-secondary" id="closeShare" type="button">Done</button>
+        <button class="button button-primary" id="copyLink" type="button">Copy link</button>
       </div>
-    </div>
-
-    <!-- Confirmation dialog -->
-    <div id="clear-modal" class="modal-overlay">
-      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
-        <div class="modal-icon" aria-hidden="true">
-          <i class="fa-solid fa-triangle-exclamation"></i>
-        </div>
-        <h3 id="clear-modal-title">Clear the whole board?</h3>
-        <p>This erases every drawing for everyone connected. It can’t be undone.</p>
-        <div class="modal-actions">
-          <button id="modal-cancel" class="modal-btn cancel-btn" type="button">Cancel</button>
-          <button id="modal-confirm" class="modal-btn confirm-btn" type="button">Clear board</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Toast -->
-    <div id="toast" class="toast" role="status" aria-live="polite">
-      <i id="toast-icon" class="fa-solid fa-circle-info toast-info" aria-hidden="true"></i>
-      <span id="toast-message">Notification</span>
-    </div>
-
-    <script>
-      const socket = io();
-
-      const canvas = document.getElementById("drawing-canvas");
-      const ctx = canvas.getContext("2d");
-
-      const statusDot = document.getElementById("status-dot");
-      const statusText = document.getElementById("status-text");
-
-      const brushSizeSlider = document.getElementById("brush-size");
-      const brushPreview = document.getElementById("brush-preview");
-      const brushValue = document.getElementById("brush-value");
-      const customColor = document.getElementById("custom-color");
-      const customColorPicker = document.getElementById("custom-color-picker");
-      const swatches = document.querySelectorAll(".color-swatch");
-
-      const clearModal = document.getElementById("clear-modal");
-      const toast = document.getElementById("toast");
-      const toastMessage = document.getElementById("toast-message");
-      const toastIcon = document.getElementById("toast-icon");
-      const toolbarToggle = document.getElementById("toolbar-toggle");
-      const toolbarToggleLabel = document.getElementById("toolbar-toggle-label");
-      const toolbarDock = document.getElementById("toolbar-dock");
-
-      // The board is always drawn on a fixed 16 x 9 inch grid (96 DPI).
-      // CSS scales it to fit the window, and every stroke is stored as a 0-1
-      // fraction of this grid, so the board looks the same on every screen.
-      const BOARD_W = 1536;
-      const BOARD_H = 864;
-
-      let currentTool = "pen";
-      let currentColor = "#0f172a";
-      let currentWidth = 4;
-      let history = [];
-
-      let drawing = false;
-      let startPoint = null;
-      let lastPoint = null;
-
-      // Show / hide the tool dock
-      toolbarToggle.addEventListener("click", () => {
-        const collapsed = toolbarDock.classList.toggle("collapsed");
-        toolbarToggle.setAttribute("aria-expanded", String(!collapsed));
-        toolbarToggleLabel.textContent = collapsed ? "Show tools" : "Hide tools";
-      });
-
-      // High-DPI canvas with a fixed logical size
-      function initCanvasSize() {
-        const dpr = window.devicePixelRatio || 1;
-
-        canvas.width = BOARD_W * dpr;
-        canvas.height = BOARD_H * dpr;
-
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        redrawBoard();
-      }
-
-      // Pointer position as a 0-1 fraction of the displayed canvas
-      function getPoint(event) {
-        const rect = canvas.getBoundingClientRect();
-        return {
-          x: Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)),
-          y: Math.max(0, Math.min(1, (event.clientY - rect.top) / rect.height))
-        };
-      }
-
-      // Flood Fill Algorithm
-      function floodFill(startX, startY, fillColorHex) {
-        const width = canvas.width;
-        const height = canvas.height;
-        const imgData = ctx.getImageData(0, 0, width, height);
-        const data = imgData.data;
-
-        const scaledX = Math.min(width - 1, Math.floor(startX * width));
-        const scaledY = Math.min(height - 1, Math.floor(startY * height));
-
-        if (scaledX < 0 || scaledX >= width || scaledY < 0 || scaledY >= height) return;
-
-        const startIndex = (scaledY * width + scaledX) * 4;
-        const startR = data[startIndex];
-        const startG = data[startIndex + 1];
-        const startB = data[startIndex + 2];
-        const startA = data[startIndex + 3];
-
-        const bigint = parseInt(fillColorHex.slice(1), 16);
-        const fillR = (bigint >> 16) & 255;
-        const fillG = (bigint >> 8) & 255;
-        const fillB = bigint & 255;
-
-        if (startR === fillR && startG === fillG && startB === fillB && startA === 255) return;
-
-        const stack = [[scaledX, scaledY]];
-        const visited = new Uint8Array(width * height);
-
-        while (stack.length > 0) {
-          const [x, y] = stack.pop();
-          const idx = y * width + x;
-
-          if (x < 0 || x >= width || y < 0 || y >= height) continue;
-          if (visited[idx]) continue;
-
-          const dataIdx = (y * width + x) * 4;
-          if (
-            data[dataIdx] === startR &&
-            data[dataIdx + 1] === startG &&
-            data[dataIdx + 2] === startB &&
-            data[dataIdx + 3] === startA
-          ) {
-            data[dataIdx] = fillR;
-            data[dataIdx + 1] = fillG;
-            data[dataIdx + 2] = fillB;
-            data[dataIdx + 3] = 255;
-            visited[idx] = 1;
-
-            stack.push([x + 1, y]);
-            stack.push([x - 1, y]);
-            stack.push([x, y + 1]);
-            stack.push([x, y - 1]);
-          }
-        }
-
-        ctx.putImageData(imgData, 0, 0);
-      }
-
-      // Render Segment or Shape
-      function drawSegmentOrShape(segment) {
-        const width = BOARD_W;
-        const height = BOARD_H;
-
-        ctx.save();
-        ctx.lineWidth = segment.width;
-        ctx.lineCap = "round";
-        ctx.lineJoin = "round";
-
-        if (segment.tool === "eraser") {
-          ctx.globalCompositeOperation = "destination-out";
-          ctx.strokeStyle = "rgba(0,0,0,1)";
-        } else if (segment.tool === "fill") {
-          ctx.restore();
-          floodFill(segment.x1, segment.y1, segment.color);
-          return;
-        } else {
-          ctx.globalCompositeOperation = "source-over";
-          ctx.strokeStyle = segment.color;
-          ctx.fillStyle = segment.color;
-        }
-
-        const x1 = segment.x1 * width;
-        const y1 = segment.y1 * height;
-        const x2 = segment.x2 * width;
-        const y2 = segment.y2 * height;
-
-        ctx.beginPath();
-        if (segment.tool === "pen" || segment.tool === "eraser") {
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        } else if (segment.tool === "line") {
-          ctx.moveTo(x1, y1);
-          ctx.lineTo(x2, y2);
-          ctx.stroke();
-        } else if (segment.tool === "rectangle") {
-          ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-        } else if (segment.tool === "circle") {
-          const rx = Math.abs(x2 - x1) / 2;
-          const ry = Math.abs(y2 - y1) / 2;
-          const cx = Math.min(x1, x2) + rx;
-          const cy = Math.min(y1, y2) + ry;
-          ctx.ellipse(cx, cy, rx, ry, 0, 0, 2 * Math.PI);
-          ctx.stroke();
-        }
-        ctx.restore();
-      }
-
-      function redrawBoard() {
-        ctx.clearRect(0, 0, BOARD_W, BOARD_H);
-        history.forEach(drawSegmentOrShape);
-      }
-
-      // Socket.IO Events
-      socket.on("connect", () => {
-        statusDot.className = "status-dot connected";
-        statusText.textContent = "Connected";
-      });
-
-      socket.on("disconnect", () => {
-        statusDot.className = "status-dot disconnected";
-        statusText.textContent = "Reconnecting…";
-      });
-
-      socket.on("board_history", (segments) => {
-        history = segments;
-        redrawBoard();
-      });
-
-      socket.on("draw_segment", (segment) => {
-        history.push(segment);
-        drawSegmentOrShape(segment);
-      });
-
-      socket.on("board_cleared", () => {
-        history = [];
-        redrawBoard();
-        showToast("Board cleared", "info");
-      });
-
-      socket.on("board_error", (data) => {
-        showToast(data.message, "error");
-      });
-
-      // Pointer Event Handlers for Drawing
-      canvas.addEventListener("pointerdown", (event) => {
-        event.preventDefault();
-        drawing = true;
-        canvas.setPointerCapture(event.pointerId);
-
-        const point = getPoint(event);
-        startPoint = point;
-        lastPoint = point;
-
-        if (currentTool === "fill") {
-          const segment = {
-            x1: point.x,
-            y1: point.y,
-            x2: point.x,
-            y2: point.y,
-            color: currentColor,
-            width: currentWidth,
-            tool: "fill"
-          };
-          socket.emit("draw_segment", segment);
-          drawing = false;
-        }
-      });
-
-      canvas.addEventListener("pointermove", (event) => {
-        if (!drawing || !lastPoint) return;
-        event.preventDefault();
-
-        const point = getPoint(event);
-
-        if (currentTool === "pen" || currentTool === "eraser") {
-          const segment = {
-            x1: lastPoint.x,
-            y1: lastPoint.y,
-            x2: point.x,
-            y2: point.y,
-            color: currentColor,
-            width: currentWidth,
-            tool: currentTool
-          };
-          drawSegmentOrShape(segment);
-          socket.emit("draw_segment", segment);
-          lastPoint = point;
-        } else if (["line", "rectangle", "circle"].includes(currentTool)) {
-          redrawBoard();
-          const previewSegment = {
-            x1: startPoint.x,
-            y1: startPoint.y,
-            x2: point.x,
-            y2: point.y,
-            color: currentColor,
-            width: currentWidth,
-            tool: currentTool
-          };
-          drawSegmentOrShape(previewSegment);
-        }
-      });
-
-      canvas.addEventListener("pointerup", (event) => {
-        if (!drawing) return;
-        drawing = false;
-
-        if (["line", "rectangle", "circle"].includes(currentTool) && startPoint) {
-          const point = getPoint(event);
-          const segment = {
-            x1: startPoint.x,
-            y1: startPoint.y,
-            x2: point.x,
-            y2: point.y,
-            color: currentColor,
-            width: currentWidth,
-            tool: currentTool
-          };
-          socket.emit("draw_segment", segment);
-        }
-        startPoint = null;
-        lastPoint = null;
-      });
-
-      // Tool Switching
-      const toolButtons = {
-        "tool-pen": "pen",
-        "tool-eraser": "eraser",
-        "tool-line": "line",
-        "tool-rectangle": "rectangle",
-        "tool-circle": "circle",
-        "tool-fill": "fill"
-      };
-
-      Object.keys(toolButtons).forEach((btnId) => {
-        const btn = document.getElementById(btnId);
-        btn.addEventListener("click", () => {
-          Object.keys(toolButtons).forEach((id) => {
-            const other = document.getElementById(id);
-            other.classList.remove("active");
-            other.setAttribute("aria-pressed", "false");
-          });
-          btn.classList.add("active");
-          btn.setAttribute("aria-pressed", "true");
-          currentTool = toolButtons[btnId];
-          updateBrushPreview();
-        });
-      });
-
-      // Colors
-      function clearColorSelection() {
-        swatches.forEach((s) => {
-          s.classList.remove("selected");
-          s.setAttribute("aria-pressed", "false");
-        });
-        customColor.classList.remove("selected");
-      }
-
-      swatches.forEach((swatch) => {
-        swatch.addEventListener("click", () => {
-          clearColorSelection();
-          swatch.classList.add("selected");
-          swatch.setAttribute("aria-pressed", "true");
-          currentColor = swatch.getAttribute("data-color");
-          customColorPicker.value = currentColor;
-          customColor.style.removeProperty("--picked");
-          updateBrushPreview();
-        });
-      });
-
-      customColorPicker.addEventListener("input", (e) => {
-        clearColorSelection();
-        customColor.classList.add("selected");
-        customColor.style.setProperty("--picked", e.target.value);
-        currentColor = e.target.value;
-        updateBrushPreview();
-      });
-
-      // Brush Size Slider
-      brushSizeSlider.addEventListener("input", (e) => {
-        currentWidth = Number(e.target.value);
-        updateBrushPreview();
-      });
-
-      function updateBrushPreview() {
-        const size = Math.min(38, Math.max(2, currentWidth));
-        brushPreview.style.width = size + "px";
-        brushPreview.style.height = size + "px";
-        // The eraser preview is a hollow circle; clearing the inline color lets the CSS class take over
-        brushPreview.style.background = currentTool === "eraser" ? "" : currentColor;
-        brushPreview.classList.toggle("is-eraser", currentTool === "eraser");
-        brushValue.textContent = currentWidth + "px";
-      }
-      updateBrushPreview();
-
-      // Download Image
-      document.getElementById("download-btn").addEventListener("click", () => {
-        const link = document.createElement("a");
-        link.download = "whiteboard-art.png";
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-        showToast("Board downloaded", "success");
-      });
-
-      // Clear dialog actions (the dialog stays available if triggered programmatically)
-      document.getElementById("modal-cancel").addEventListener("click", () => {
-        clearModal.classList.remove("visible");
-      });
-
-      document.getElementById("modal-confirm").addEventListener("click", () => {
-        clearModal.classList.remove("visible");
-        socket.emit("clear_board");
-      });
-
-      // Toast Notification Helper
-      let toastTimer;
-      function showToast(message, type = "info") {
-        toastMessage.textContent = message;
-        toast.className = "toast show";
-        if (type === "success") {
-          toastIcon.className = "fa-solid fa-circle-check toast-success";
-        } else if (type === "error") {
-          toastIcon.className = "fa-solid fa-circle-exclamation toast-error";
-        } else {
-          toastIcon.className = "fa-solid fa-circle-info toast-info";
-        }
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
-          toast.className = "toast";
-        }, 3000);
-      }
-
-      initCanvasSize();
-    </script>
+    </dialog>
   </body>
 </html>
