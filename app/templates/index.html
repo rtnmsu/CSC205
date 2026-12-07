@@ -3,118 +3,115 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Collaborative Paint & Whiteboard</title>
-    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
     <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}" />
+    <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
   </head>
   <body class="canvas-bg">
 
-    <!-- Top Navigation & Dropdown Banner Header -->
-    <header class="header">
-      <div class="brand-card">
-        <div class="brand-icon">
-          <i class="fa-solid fa-paintbrush"></i>
-        </div>
-        <div>
-          <h1>Public Paint Studio</h1>
-          <div class="connection-status">
-            <span id="status-dot" class="status-dot connecting"></span>
-            <span id="status-text">Connecting...</span>
-          </div>
-        </div>
+    <!-- Top bar -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true"><i class="fa-solid fa-paintbrush"></i></span>
+        <h1>Public Paint Studio</h1>
+        <span class="connection-status" role="status">
+          <span id="status-dot" class="status-dot connecting"></span>
+          <span id="status-text">Connecting…</span>
+        </span>
       </div>
 
-      <div class="header-right-group">
-        <button id="menu-toggle-btn" class="menu-toggle-btn" title="Toggle Tools Menu">
-          <i class="fa-solid fa-sliders"></i> <span class="menu-text">Tools Menu</span>
+      <div class="topbar-actions">
+        <button id="toolbar-toggle" class="btn" type="button" aria-expanded="true" aria-controls="toolbar-dock" title="Show or hide the tools">
+          <i class="fa-solid fa-sliders" aria-hidden="true"></i>
+          <span id="toolbar-toggle-label" class="btn-label">Hide tools</span>
+        </button>
+        <button id="download-btn" class="btn btn-primary" type="button" title="Download the board as a PNG">
+          <i class="fa-solid fa-download" aria-hidden="true"></i>
+          <span class="btn-label">Download</span>
         </button>
       </div>
     </header>
 
-    <!-- Top Dropdown Banner Toolbar Container -->
-    <div id="dropdown-banner" class="dropdown-banner">
-      <div class="toolbar">
-        
-        <!-- Drawing Tools -->
-        <div class="tool-group">
-          <button id="tool-pen" class="tool-btn active" title="Pen">
-            <i class="fa-solid fa-pen"></i><span class="tool-label">Pen</span>
+    <!-- Board -->
+    <main class="stage">
+      <div class="board">
+        <canvas id="drawing-canvas" aria-label="Shared drawing board"></canvas>
+      </div>
+    </main>
+
+    <!-- Tool dock -->
+    <div id="toolbar-dock" class="dock-wrap">
+      <div class="dock" role="toolbar" aria-label="Drawing tools">
+
+        <div class="group" role="group" aria-label="Tools">
+          <button id="tool-pen" class="tool-btn active" type="button" data-tip="Pen" aria-label="Pen" aria-pressed="true">
+            <i class="fa-solid fa-pen" aria-hidden="true"></i>
           </button>
-          <button id="tool-eraser" class="tool-btn" title="Eraser">
-            <i class="fa-solid fa-eraser"></i><span class="tool-label">Eraser</span>
+          <button id="tool-eraser" class="tool-btn" type="button" data-tip="Eraser" aria-label="Eraser" aria-pressed="false">
+            <i class="fa-solid fa-eraser" aria-hidden="true"></i>
           </button>
-          <button id="tool-line" class="tool-btn" title="Line">
-            <i class="fa-solid fa-slash"></i><span class="tool-label">Line</span>
+          <button id="tool-line" class="tool-btn" type="button" data-tip="Line" aria-label="Line" aria-pressed="false">
+            <i class="fa-solid fa-slash" aria-hidden="true"></i>
           </button>
-          <button id="tool-rectangle" class="tool-btn" title="Rectangle">
-            <i class="fa-regular fa-square"></i><span class="tool-label">Rect</span>
+          <button id="tool-rectangle" class="tool-btn" type="button" data-tip="Rectangle" aria-label="Rectangle" aria-pressed="false">
+            <i class="fa-regular fa-square" aria-hidden="true"></i>
           </button>
-          <button id="tool-circle" class="tool-btn" title="Circle">
-            <i class="fa-regular fa-circle"></i><span class="tool-label">Circle</span>
+          <button id="tool-circle" class="tool-btn" type="button" data-tip="Circle" aria-label="Circle" aria-pressed="false">
+            <i class="fa-regular fa-circle" aria-hidden="true"></i>
           </button>
-          <button id="tool-fill" class="tool-btn" title="Paint Bucket Fill">
-            <i class="fa-solid fa-fill-drip"></i><span class="tool-label">Fill</span>
+          <button id="tool-fill" class="tool-btn" type="button" data-tip="Fill" aria-label="Fill" aria-pressed="false">
+            <i class="fa-solid fa-fill-drip" aria-hidden="true"></i>
           </button>
         </div>
 
-        <!-- Color Palette -->
-        <div class="color-group">
-          <div class="color-swatch charcoal selected" data-color="#0f172a" title="Charcoal"></div>
-          <div class="color-swatch red" data-color="#ef4444" title="Red"></div>
-          <div class="color-swatch amber" data-color="#f59e0b" title="Amber"></div>
-          <div class="color-swatch emerald" data-color="#10b981" title="Emerald"></div>
-          <div class="color-swatch blue" data-color="#3b82f6" title="Blue"></div>
-          <div class="color-swatch purple" data-color="#a855f7" title="Purple"></div>
-          
-          <div class="custom-color-wrapper" title="Custom Color">
-            <i class="fa-solid fa-palette"></i>
-            <input type="color" id="custom-color-picker" value="#3b82f6" />
-          </div>
+        <div class="group color-group" role="group" aria-label="Colors">
+          <button class="color-swatch charcoal selected" type="button" data-color="#0f172a" data-tip="Charcoal" aria-label="Charcoal" aria-pressed="true"></button>
+          <button class="color-swatch red" type="button" data-color="#ef4444" data-tip="Red" aria-label="Red" aria-pressed="false"></button>
+          <button class="color-swatch amber" type="button" data-color="#f59e0b" data-tip="Amber" aria-label="Amber" aria-pressed="false"></button>
+          <button class="color-swatch emerald" type="button" data-color="#10b981" data-tip="Emerald" aria-label="Emerald" aria-pressed="false"></button>
+          <button class="color-swatch blue" type="button" data-color="#3b82f6" data-tip="Blue" aria-label="Blue" aria-pressed="false"></button>
+          <button class="color-swatch purple" type="button" data-color="#a855f7" data-tip="Purple" aria-label="Purple" aria-pressed="false"></button>
+
+          <label id="custom-color" class="custom-color" data-tip="Custom color">
+            <input type="color" id="custom-color-picker" value="#3b82f6" aria-label="Custom color" />
+          </label>
         </div>
 
-        <!-- Brush Size -->
-        <div class="brush-size-group">
-          <div class="brush-preview-wrapper">
+        <div class="group size-group" role="group" aria-label="Brush size">
+          <div class="brush-well" aria-hidden="true">
             <span id="brush-preview"></span>
           </div>
-          <input type="range" id="brush-size" min="1" max="40" value="4" />
-        </div>
-
-        <!-- Action Buttons -->
-        <div class="action-group">
-          <button id="download-btn" class="action-btn download-btn" title="Download Image">
-            <i class="fa-solid fa-download"></i>
-          </button>
+          <input type="range" id="brush-size" min="1" max="40" value="4" aria-label="Brush size" />
+          <output id="brush-value" for="brush-size">4px</output>
         </div>
 
       </div>
     </div>
 
-    <!-- Centered 16x9 Inch Canvas Container with Divider Line Above -->
-    <div class="canvas-wrapper">
-      <div class="canvas-divider-line"></div>
-      <canvas id="drawing-canvas"></canvas>
-    </div>
-
-    <!-- Confirmation Modal -->
+    <!-- Confirmation dialog -->
     <div id="clear-modal" class="modal-overlay">
-      <div class="modal">
-        <div class="modal-icon">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title">
+        <div class="modal-icon" aria-hidden="true">
           <i class="fa-solid fa-triangle-exclamation"></i>
         </div>
-        <h3>Clear Entire Board?</h3>
-        <p>This action will erase all drawings for everyone currently connected. This cannot be undone.</p>
+        <h3 id="clear-modal-title">Clear the whole board?</h3>
+        <p>This erases every drawing for everyone connected. It can’t be undone.</p>
         <div class="modal-actions">
-          <button id="modal-cancel" class="modal-btn cancel-btn">Cancel</button>
-          <button id="modal-confirm" class="modal-btn confirm-btn">Yes, Clear Board</button>
+          <button id="modal-cancel" class="modal-btn cancel-btn" type="button">Cancel</button>
+          <button id="modal-confirm" class="modal-btn confirm-btn" type="button">Clear board</button>
         </div>
       </div>
     </div>
 
-    <!-- Toast Notification -->
-    <div id="toast" class="toast">
-      <i id="toast-icon" class="fa-solid fa-circle-info toast-info"></i>
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status" aria-live="polite">
+      <i id="toast-icon" class="fa-solid fa-circle-info toast-info" aria-hidden="true"></i>
       <span id="toast-message">Notification</span>
     </div>
 
@@ -129,14 +126,24 @@
 
       const brushSizeSlider = document.getElementById("brush-size");
       const brushPreview = document.getElementById("brush-preview");
+      const brushValue = document.getElementById("brush-value");
+      const customColor = document.getElementById("custom-color");
       const customColorPicker = document.getElementById("custom-color-picker");
+      const swatches = document.querySelectorAll(".color-swatch");
 
       const clearModal = document.getElementById("clear-modal");
       const toast = document.getElementById("toast");
       const toastMessage = document.getElementById("toast-message");
       const toastIcon = document.getElementById("toast-icon");
-      const menuToggleBtn = document.getElementById("menu-toggle-btn");
-      const dropdownBanner = document.getElementById("dropdown-banner");
+      const toolbarToggle = document.getElementById("toolbar-toggle");
+      const toolbarToggleLabel = document.getElementById("toolbar-toggle-label");
+      const toolbarDock = document.getElementById("toolbar-dock");
+
+      // The board is always drawn on a fixed 16 x 9 inch grid (96 DPI).
+      // CSS scales it to fit the window, and every stroke is stored as a 0-1
+      // fraction of this grid, so the board looks the same on every screen.
+      const BOARD_W = 1536;
+      const BOARD_H = 864;
 
       let currentTool = "pen";
       let currentColor = "#0f172a";
@@ -147,28 +154,25 @@
       let startPoint = null;
       let lastPoint = null;
 
-      // Toggle Dropdown Banner Menu
-      menuToggleBtn.addEventListener("click", () => {
-        dropdownBanner.classList.toggle("collapsed");
+      // Show / hide the tool dock
+      toolbarToggle.addEventListener("click", () => {
+        const collapsed = toolbarDock.classList.toggle("collapsed");
+        toolbarToggle.setAttribute("aria-expanded", String(!collapsed));
+        toolbarToggleLabel.textContent = collapsed ? "Show tools" : "Hide tools";
       });
 
-      // Initialize High-DPI 16x9 Inch Canvas Dimensions (96 DPI -> 1536 x 864 pixels)
+      // High-DPI canvas with a fixed logical size
       function initCanvasSize() {
         const dpr = window.devicePixelRatio || 1;
-        const cssWidth = 1536; // 16 inches * 96 DPI
-        const cssHeight = 864;  // 9 inches * 96 DPI
 
-        canvas.style.width = cssWidth + "px";
-        canvas.style.height = cssHeight + "px";
-
-        canvas.width = cssWidth * dpr;
-        canvas.height = cssHeight * dpr;
+        canvas.width = BOARD_W * dpr;
+        canvas.height = BOARD_H * dpr;
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         redrawBoard();
       }
 
-      // Precise mouse positioning relative to canvas bounding rect
+      // Pointer position as a 0-1 fraction of the displayed canvas
       function getPoint(event) {
         const rect = canvas.getBoundingClientRect();
         return {
@@ -184,12 +188,8 @@
         const imgData = ctx.getImageData(0, 0, width, height);
         const data = imgData.data;
 
-        const rect = canvas.getBoundingClientRect();
-        const px = Math.floor(startX * rect.width);
-        const py = Math.floor(startY * rect.height);
-        const dpr = window.devicePixelRatio || 1;
-        const scaledX = Math.floor(px * dpr);
-        const scaledY = Math.floor(py * dpr);
+        const scaledX = Math.min(width - 1, Math.floor(startX * width));
+        const scaledY = Math.min(height - 1, Math.floor(startY * height));
 
         if (scaledX < 0 || scaledX >= width || scaledY < 0 || scaledY >= height) return;
 
@@ -241,8 +241,8 @@
 
       // Render Segment or Shape
       function drawSegmentOrShape(segment) {
-        const width = canvas.clientWidth;
-        const height = canvas.clientHeight;
+        const width = BOARD_W;
+        const height = BOARD_H;
 
         ctx.save();
         ctx.lineWidth = segment.width;
@@ -290,7 +290,7 @@
       }
 
       function redrawBoard() {
-        ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
+        ctx.clearRect(0, 0, BOARD_W, BOARD_H);
         history.forEach(drawSegmentOrShape);
       }
 
@@ -302,7 +302,7 @@
 
       socket.on("disconnect", () => {
         statusDot.className = "status-dot disconnected";
-        statusText.textContent = "Disconnected";
+        statusText.textContent = "Reconnecting…";
       });
 
       socket.on("board_history", (segments) => {
@@ -318,7 +318,7 @@
       socket.on("board_cleared", () => {
         history = [];
         redrawBoard();
-        showToast("Board cleared by user", "info");
+        showToast("Board cleared", "info");
       });
 
       socket.on("board_error", (data) => {
@@ -416,27 +416,46 @@
       };
 
       Object.keys(toolButtons).forEach((btnId) => {
-        document.getElementById(btnId).addEventListener("click", () => {
-          Object.keys(toolButtons).forEach((id) => document.getElementById(id).classList.remove("active"));
-          document.getElementById(btnId).classList.add("active");
+        const btn = document.getElementById(btnId);
+        btn.addEventListener("click", () => {
+          Object.keys(toolButtons).forEach((id) => {
+            const other = document.getElementById(id);
+            other.classList.remove("active");
+            other.setAttribute("aria-pressed", "false");
+          });
+          btn.classList.add("active");
+          btn.setAttribute("aria-pressed", "true");
           currentTool = toolButtons[btnId];
+          updateBrushPreview();
         });
       });
 
-      // Color Swatches
-      document.querySelectorAll(".color-swatch").forEach((swatch) => {
+      // Colors
+      function clearColorSelection() {
+        swatches.forEach((s) => {
+          s.classList.remove("selected");
+          s.setAttribute("aria-pressed", "false");
+        });
+        customColor.classList.remove("selected");
+      }
+
+      swatches.forEach((swatch) => {
         swatch.addEventListener("click", () => {
-          document.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
+          clearColorSelection();
           swatch.classList.add("selected");
+          swatch.setAttribute("aria-pressed", "true");
           currentColor = swatch.getAttribute("data-color");
           customColorPicker.value = currentColor;
+          customColor.style.removeProperty("--picked");
           updateBrushPreview();
         });
       });
 
       customColorPicker.addEventListener("input", (e) => {
+        clearColorSelection();
+        customColor.classList.add("selected");
+        customColor.style.setProperty("--picked", e.target.value);
         currentColor = e.target.value;
-        document.querySelectorAll(".color-swatch").forEach((s) => s.classList.remove("selected"));
         updateBrushPreview();
       });
 
@@ -447,9 +466,13 @@
       });
 
       function updateBrushPreview() {
-        brushPreview.style.width = Math.min(20, Math.max(4, currentWidth)) + "px";
-        brushPreview.style.height = brushPreview.style.width;
-        brushPreview.style.background = currentColor;
+        const size = Math.min(38, Math.max(2, currentWidth));
+        brushPreview.style.width = size + "px";
+        brushPreview.style.height = size + "px";
+        // The eraser preview is a hollow circle; clearing the inline color lets the CSS class take over
+        brushPreview.style.background = currentTool === "eraser" ? "" : currentColor;
+        brushPreview.classList.toggle("is-eraser", currentTool === "eraser");
+        brushValue.textContent = currentWidth + "px";
       }
       updateBrushPreview();
 
@@ -459,10 +482,10 @@
         link.download = "whiteboard-art.png";
         link.href = canvas.toDataURL("image/png");
         link.click();
-        showToast("Whiteboard downloaded successfully!", "success");
+        showToast("Board downloaded", "success");
       });
 
-      // Clear Modal actions (modal remains available if triggered programmatically, but toolbar button is removed)
+      // Clear dialog actions (the dialog stays available if triggered programmatically)
       document.getElementById("modal-cancel").addEventListener("click", () => {
         clearModal.classList.remove("visible");
       });
@@ -473,6 +496,7 @@
       });
 
       // Toast Notification Helper
+      let toastTimer;
       function showToast(message, type = "info") {
         toastMessage.textContent = message;
         toast.className = "toast show";
@@ -483,7 +507,8 @@
         } else {
           toastIcon.className = "fa-solid fa-circle-info toast-info";
         }
-        setTimeout(() => {
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
           toast.className = "toast";
         }, 3000);
       }
